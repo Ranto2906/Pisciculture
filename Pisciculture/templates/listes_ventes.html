@@ -49,38 +49,32 @@
         {% endfor %}
     {% endif %}
 
-    <div class="row g-3 mb-4">
-        <div class="col-12 col-md-4">
-            <div class="vente-stat-card">
-                <div class="vente-stat-icon bg-primary">
-                    <i class="fas fa-receipt"></i>
-                </div>
-                <div>
-                    <p class="vente-stat-label mb-1">Ventes enregistrées</p>
-                    <p class="vente-stat-value mb-0">{{ ventes|length }}</p>
-                </div>
+    <div class="vente-stats-grid mb-4">
+        <div class="vente-stat-card">
+            <div class="vente-stat-icon bg-primary">
+                <i class="fas fa-receipt"></i>
+            </div>
+            <div>
+                <p class="vente-stat-label mb-1">Ventes enregistrées</p>
+                <p class="vente-stat-value mb-0">{{ ventes|length }}</p>
             </div>
         </div>
-        <div class="col-12 col-md-4">
-            <div class="vente-stat-card">
-                <div class="vente-stat-icon bg-success">
-                    <i class="fas fa-weight-hanging"></i>
-                </div>
-                <div>
-                    <p class="vente-stat-label mb-1">Poids vendu</p>
-                    <p class="vente-stat-value mb-0">{{ resume.poids_total|default_if_none:0|floatformat:2 }} kg</p>
-                </div>
+        <div class="vente-stat-card">
+            <div class="vente-stat-icon bg-success">
+                <i class="fas fa-weight-hanging"></i>
+            </div>
+            <div>
+                <p class="vente-stat-label mb-1">Poids vendu</p>
+                <p class="vente-stat-value mb-0">{{ resume.poids_total|default_if_none:0|floatformat:2 }} kg</p>
             </div>
         </div>
-        <div class="col-12 col-md-4">
-            <div class="vente-stat-card">
-                <div class="vente-stat-icon bg-info">
-                    <i class="fas fa-money-bill-wave"></i>
-                </div>
-                <div>
-                    <p class="vente-stat-label mb-1">Chiffre d'affaires</p>
-                    <p class="vente-stat-value mb-0">{{ resume.chiffre_affaires|default_if_none:0|floatformat:2 }} Ar</p>
-                </div>
+        <div class="vente-stat-card">
+            <div class="vente-stat-icon bg-info">
+                <i class="fas fa-money-bill-wave"></i>
+            </div>
+            <div>
+                <p class="vente-stat-label mb-1">Chiffre d'affaires</p>
+                <p class="vente-stat-value mb-0">{{ resume.chiffre_affaires|default_if_none:0|floatformat:2 }} Ar</p>
             </div>
         </div>
     </div>
@@ -218,6 +212,12 @@
 <style>
     .vente-page {
         color: #212529;
+    }
+
+    .vente-stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+        gap: 1rem;
     }
 
     .vente-stat-card {

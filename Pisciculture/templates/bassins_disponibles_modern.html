@@ -1,0 +1,166 @@
+{% extends 'base_modern.html' %}
+{% load static %}
+
+{% block title %}Bassins Disponibles - Gestion Pisciculture{% endblock %}
+
+{% block page_title %}Bassins Disponibles{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-gradient-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h1 class="mb-2">
+                                <i class="fas fa-check-circle me-3"></i>
+                                Bassins Disponibles
+                            </h1>
+                            <p class="mb-0 opacity-75">Bassins sans assignation de poissons</p>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'bassin_create' %}" class="btn btn-light">
+                                <i class="fas fa-plus me-1"></i>Nouveau Bassin
+                            </a>
+                           
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistiques -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="card text-center h-100 shadow-sm">
+                <div class="card-body">
+                    <i class="fas fa-water fa-3x text-primary mb-3"></i>
+                    <h2 class="mb-2">{{ objects|length }}</h2>
+                    <p class="text-muted mb-0">Bassins Disponibles</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card text-center h-100 shadow-sm">
+                <div class="card-body">
+                    <i class="fas fa-calculator fa-3x text-success mb-3"></i>
+                    <h2 class="mb-2">{{ total_capacite|default:"0" }} m³</h2>
+                    <p class="text-muted mb-0">Capacité Totale</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card text-center h-100 shadow-sm">
+                <div class="card-body">
+                    <i class="fas fa-tags fa-3x text-info mb-3"></i>
+                    <h2 class="mb-2">{{ types_count|default:"0" }}</h2>
+                    <p class="text-muted mb-0">Types Différents</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if objects %}
+        <!-- Liste des bassins disponibles -->
+        <div class="row g-4">
+            {% for bassin in objects %}
+            <div class="col-md-6 col-lg-4">
+                <div class="card h-100 shadow-sm">
+                    <div class="card-header bg-light">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0">
+                                <i class="fas fa-water text-primary me-2"></i>
+                                Bassin {{ bassin.id }}
+                            </h5>
+                            <span class="badge bg-success">
+                                <i class="fas fa-check-circle me-1"></i>Disponible
+                            </span>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <div class="bg-primary text-white p-3 rounded text-center">
+                                <i class="fas fa-cube me-2"></i>
+                                <strong>{{ bassin.capacite }} m³</strong>
+                            </div>
+                        </div>
+                        
+                        <div class="row text-muted small mb-3">
+                            <div class="col-6">
+                                <i class="fas fa-tag me-1"></i>
+                                <strong>Type:</strong><br>
+                                {{ bassin.id_type.libelle }}
+                            </div>
+                            <div class="col-6">
+                                <i class="fas fa-calendar me-1"></i>
+                                <strong>Créé le:</strong><br>
+                                {{ bassin.date_creation|date:"d/m/Y" }}
+                            </div>
+                        </div>
+                        
+                        <div class="d-grid gap-2">
+                            <a href="{% url 'bassinpoisson_create' %}?bassin_id={{ bassin.id }}" 
+                               class="btn btn-success">
+                                <i class="fas fa-plus-circle me-1"></i>Assigner des Poissons
+                            </a>
+                            <a href="{% url 'bassin_update' bassin.id %}" 
+                               class="btn btn-outline-primary">
+                                <i class="fas fa-edit me-1"></i>Modifier
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <!-- Aucun bassin disponible -->
+        <div class="row">
+            <div class="col-12">
+                <div class="card text-center py-5">
+                    <div class="card-body">
+                        <i class="fas fa-water text-muted" style="font-size: 4rem;"></i>
+                        <h3 class="mt-3 text-muted">Aucun bassin disponible</h3>
+                        <p class="text-muted">Tous les bassins sont actuellement occupés par des poissons.</p>
+                        <div class="d-flex justify-content-center gap-3">
+                            <a href="{% url 'bassin_create' %}" class="btn btn-primary btn-lg">
+                                <i class="fas fa-plus me-1"></i>Créer un Nouveau Bassin
+                            </a>
+                            <a href="{% url 'bassin_list' %}" class="btn btn-outline-primary btn-lg">
+                                <i class="fas fa-list me-1"></i>Voir Tous les Bassins
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .bg-gradient-primary {
+        background: linear-gradient(135deg, #414d7d 0%, #414d7d 100%);
+    }
+    
+    .card {
+        transition: transform 0.2s ease-in-out;
+    }
+    
+    .card:hover {
+        transform: translateY(-2px);
+    }
+    
+    .bg-primary {
+        transition: all 0.3s ease;
+    }
+    
+    .bg-primary:hover {
+        transform: scale(1.02);
+    }
+</style>
+{% endblock %} 

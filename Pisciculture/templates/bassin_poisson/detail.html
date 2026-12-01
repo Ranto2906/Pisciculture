@@ -1,0 +1,184 @@
+{% extends 'base_modern.html' %}
+{% load static %}
+
+{% block title %}Détails Association Bassin-Poisson{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h4 class="card-title mb-0">
+                            <i class="fas fa-fish me-2"></i>
+                            Détails Association Bassin-Poisson
+                        </h4>
+                        <div>
+                            <a href="{% url 'bassinpoisson_list' %}" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left me-2"></i>Retour
+                            </a>
+                            {% if bassin_poisson.statut == 'actif' and not bassin_poisson.date_fin %}
+                            <a href="{% url 'bassinpoisson_update' bassin_poisson.id %}" class="btn btn-warning">
+                                <i class="fas fa-edit me-2"></i>Modifier
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <!-- Informations principales -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <h5 class="text-primary">
+                                <i class="fas fa-info-circle me-2"></i>
+                                Informations du Lot
+                            </h5>
+                            <table class="table table-borderless">
+                                <tr>
+                                    <td><strong>Espèce :</strong></td>
+                                    <td>{{ bassin_poisson.id_lot_poisson.id_poisson.nom_commun }}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Nom scientifique :</strong></td>
+                                    <td>{{ bassin_poisson.id_lot_poisson.id_poisson.nom_scientifique }}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Quantité initiale :</strong></td>
+                                    <td>{{ bassin_poisson.id_lot_poisson.quantite_initiale }} poissons</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Quantité actuelle :</strong></td>
+                                    <td>{{ bassin_poisson.id_lot_poisson.quantite_actuelle }} poissons</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Poids unitaire initial :</strong></td>
+                                    <td>{{ bassin_poisson.id_lot_poisson.poids_unitaire_initial }} g</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Date de création :</strong></td>
+                                    <td>{{ bassin_poisson.id_lot_poisson.date_creation|date:"d/m/Y" }}</td>
+                                </tr>
+                            </table>
+                        </div>
+                        <div class="col-md-6">
+                            <h5 class="text-primary">
+                                <i class="fas fa-water me-2"></i>
+                                Informations du Bassin
+                            </h5>
+                            <table class="table table-borderless">
+                                <tr>
+                                    <td><strong>Bassin :</strong></td>
+                                    <td>Bassin {{ bassin_poisson.id_bassin.id }}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Capacité :</strong></td>
+                                    <td>{{ bassin_poisson.id_bassin.capacite }} m³</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Type :</strong></td>
+                                    <td>{{ bassin_poisson.id_bassin.id_type.libelle }}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Date de début :</strong></td>
+                                    <td>{{ bassin_poisson.date_debut|date:"d/m/Y" }}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Date de fin :</strong></td>
+                                    <td>
+                                        {% if bassin_poisson.date_fin %}
+                                            {{ bassin_poisson.date_fin|date:"d/m/Y" }}
+                                        {% else %}
+                                            <span class="badge badge-success text-dark">En cours</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Statut :</strong></td>
+                                    <td>
+                                        {% if bassin_poisson.statut == 'actif' %}
+                                            <span class="badge badge-success text-dark">Actif</span>
+                                        {% elif bassin_poisson.statut == 'transferer' %}
+                                            <span class="badge badge-warning text-dark">Transféré</span>
+                                        {% elif bassin_poisson.statut == 'vendu' %}
+                                            <span class="badge badge-info text-dark">Vendu</span>
+                                        {% elif bassin_poisson.statut == 'stocke' %}
+                                            <span class="badge badge-secondary text-dark">Stocké</span>
+                                        {% else %}
+                                            <span class="badge badge-secondary text-dark">{{ bassin_poisson.statut }}</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Historique des transferts -->
+                    <div class="row">
+                        <div class="col-12">
+                            <h5 class="text-primary">
+                                <i class="fas fa-history me-2"></i>
+                                Historique des Transferts
+                            </h5>
+                            <div class="table-responsive">
+                                <table class="table table-striped">
+                                    <thead class="table-dark">
+                                        <tr>
+                                            <th>Date Début</th>
+                                            <th>Date Fin</th>
+                                            <th>Bassin</th>
+                                            <th>Capacité</th>
+                                            <th>Statut</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for bp in historique %}
+                                        <tr {% if bp.id == bassin_poisson.id %}class="table-primary"{% endif %}>
+                                            <td>{{ bp.date_debut|date:"d/m/Y" }}</td>
+                                            <td>
+                                                {% if bp.date_fin %}
+                                                    {{ bp.date_fin|date:"d/m/Y" }}
+                                                {% else %}
+                                                    <span class="badge badge-success text-dark">En cours</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                <strong>Bassin {{ bp.id_bassin.id }}</strong><br>
+                                                <small class="text-muted">{{ bp.id_bassin.id_type.libelle }}</small>
+                                            </td>
+                                            <td>{{ bp.id_bassin.capacite }} m³</td>
+                                            <td>
+                                                {% if bp.statut == 'actif' %}
+                                                    <span class="badge badge-success text-dark">Actif</span>
+                                                {% elif bp.statut == 'transferer' %}
+                                                    <span class="badge badge-warning text-dark">Transféré</span>
+                                                {% elif bp.statut == 'vendu' %}
+                                                    <span class="badge badge-info text-dark">Vendu</span>
+                                                {% elif bp.statut == 'stocke' %}
+                                                    <span class="badge badge-secondary text-dark">Stocké</span>
+                                                {% else %}
+                                                    <span class="badge badge-secondary text-dark">{{ bp.statut }}</span>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                        {% empty %}
+                                        <tr>
+                                            <td colspan="5" class="text-center">
+                                                <div class="py-3">
+                                                    <i class="fas fa-info-circle fa-2x text-muted mb-2"></i>
+                                                    <p class="text-muted mb-0">Aucun historique disponible</p>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 

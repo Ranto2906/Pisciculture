@@ -1,0 +1,186 @@
+{% extends 'base_admin.html' %}
+{% load static %}
+
+{% block title %}Confirmation - {{ model_name|title }} - Gestion Pisciculture{% endblock %}
+
+{% block page_title %}Confirmation{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4 fade-in">
+        <div class="col-12">
+            <div class="card bg-gradient-primary text-white shadow-lg">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h1 class="mb-2 display-6">
+                                <i class="fas fa-check-circle me-3"></i>
+                                Confirmation
+                            </h1>
+                            <p class="mb-0 opacity-75 fs-5">
+                                {{ model_name|title }}
+                            </p>
+                        </div>
+                        <div class="d-flex gap-3">
+                            <a href="javascript:history.back()" class="btn btn-light btn-lg">
+                                <i class="fas fa-arrow-left me-2"></i>
+                                Retour
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Messages flash -->
+    {% if messages %}
+        <div class="row mb-4 fade-in" style="animation-delay: 0.1s;">
+            <div class="col-12">
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-sm">
+                        <i class="fas fa-info-circle me-2"></i>
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Contenu principal -->
+    <div class="row mb-4 fade-in" style="animation-delay: 0.2s;">
+        <div class="col-12">
+            <div class="card shadow-lg border-0">
+                <div class="card-body p-5">
+                    <div class="text-center mb-4">
+                        <div class="mb-4">
+                            <i class="fas fa-question-circle fa-4x text-primary"></i>
+                        </div>
+                        <h3 class="mb-3">{{ message }}</h3>
+                        
+                        {% if object %}
+                            <div class="alert alert-info">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <strong>Aliment:</strong> {{ object.aliment.libelle }}
+                                    </div>
+                                    <div class="col-md-6">
+                                        <strong>Quantité:</strong> {{ object.quantite_aliment }} kg
+                                    </div>
+                                </div>
+                                <div class="row mt-2">
+                                    <div class="col-md-6">
+                                        <strong>Date:</strong> {{ object.date|date:"d/m/Y" }}
+                                    </div>
+                                    <div class="col-md-6">
+                                        <strong>Employé:</strong> {{ object.employe_demandeur.nom }} {{ object.employe_demandeur.prenom }}
+                                    </div>
+                                </div>
+                                {% if object.prix_total %}
+                                    <div class="row mt-2">
+                                        <div class="col-md-6">
+                                            <strong>Prix Total:</strong> {{ object.prix_total }} Ar
+                                        </div>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <form method="post" class="mt-4">
+                        {% csrf_token %}
+                        
+                        {% if show_raison_rejet %}
+                            <div class="form-group mb-4">
+                                <label for="raison_rejet" class="form-label fw-bold">
+                                    <i class="fas fa-comment me-2"></i>
+                                    Raison du rejet (optionnel):
+                                </label>
+                                <textarea 
+                                    name="raison_rejet" 
+                                    id="raison_rejet" 
+                                    class="form-control form-control-lg" 
+                                    rows="3"
+                                    placeholder="Expliquez la raison du rejet..."
+                                ></textarea>
+                            </div>
+                        {% endif %}
+
+                        <div class="d-flex justify-content-center gap-3 mt-5">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fas fa-check me-2"></i>
+                                Confirmer
+                            </button>
+                            <a href="javascript:history.back()" class="btn btn-outline-secondary btn-lg">
+                                <i class="fas fa-times me-2"></i>
+                                Annuler
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Animations personnalisées */
+    .fade-in {
+        animation: fadeInUp 0.6s ease-out forwards;
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    
+    @keyframes fadeInUp {
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    /* Améliorations des formulaires */
+    .form-control-lg {
+        font-size: 1.1rem;
+        padding: 1rem 1.25rem;
+        border-radius: 0.75rem;
+        border: 2px solid var(--border-color);
+        transition: all 0.3s ease;
+    }
+    
+    .form-control-lg:focus {
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 0.2rem rgba(102, 126, 234, 0.25);
+    }
+    
+    /* Améliorations des boutons */
+    .btn-lg {
+        padding: 1rem 2rem;
+        font-size: 1.1rem;
+        border-radius: 0.75rem;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+    
+    .btn-lg:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+    
+    /* Responsive */
+    @media (max-width: 768px) {
+        .btn-lg {
+            padding: 0.75rem 1.5rem;
+            font-size: 1rem;
+        }
+        
+        .form-control-lg {
+            font-size: 1rem;
+            padding: 0.75rem 1rem;
+        }
+    }
+</style>
+{% endblock %} 

@@ -1,0 +1,463 @@
+{% extends 'base_modern.html' %}
+{% load static %}
+
+{% block title %}Analyse de Croissance - Bassin {{ analyse.bassin_info.bassin_id }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .analyse-header {
+        background: linear-gradient(135deg, #414d7d 0%, #414d7d 100%);
+        border-radius: 15px;
+        padding: 25px;
+        margin-bottom: 20px;
+        color: white;
+    }
+    
+    .stat-card {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        text-align: center;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        margin-bottom: 20px;
+    }
+    
+    .stat-value {
+        font-size: 1.8rem;
+        font-weight: bold;
+        color: #0B0C10;
+    }
+    
+    .stat-label {
+        color: #666;
+        font-size: 0.9rem;
+        margin-top: 5px;
+    }
+    
+    .chart-container {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        margin-bottom: 20px;
+        height: 300px;
+    }
+    
+    .chart-container canvas {
+        max-height: 220px;
+    }
+    
+    .chart-controls {
+        background: #f8f9fa;
+        border-radius: 10px;
+        padding: 15px;
+        margin-bottom: 20px;
+    }
+    
+    .btn-toggle {
+        background: #0B0C10;
+        color: white;
+        border: none;
+        padding: 8px 16px;
+        border-radius: 20px;
+        margin: 5px;
+        transition: all 0.3s ease;
+    }
+    
+    .btn-toggle:hover {
+        background: #1a1a1a;
+        color: white;
+        transform: translateY(-2px);
+    }
+    
+    .btn-toggle.active {
+        background: #667eea;
+    }
+    
+    .efficacite-badge {
+        padding: 5px 15px;
+        border-radius: 20px;
+        font-size: 0.9rem;
+        font-weight: bold;
+    }
+    
+    .efficacite-excellente { background: #28a745; color: white; }
+    .efficacite-bonne { background: #17a2b8; color: white; }
+    .efficacite-moyenne { background: #ffc107; color: black; }
+    .efficacite-faible { background: #dc3545; color: white; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="analyse-header">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <h1 class="mb-2">
+                            <i class="fas fa-chart-line me-3"></i>
+                            Analyse de Croissance - Bassin {{ analyse.bassin_info.bassin_id }}
+                        </h1>
+                        <p class="mb-0">
+                            {{ analyse.bassin_info.poisson }} - {{ analyse.bassin_info.quantite_actuelle }} poissons
+                        </p>
+                    </div>
+                    <a href="{% url 'croissance_analyse_dashboard' %}" class="btn btn-light">
+                        <i class="fas fa-arrow-left me-2"></i>
+                        Retour
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistiques principales -->
+    {% if analyse.statistiques and analyse.statistiques.message %}
+        <div class="alert alert-warning">
+            <i class="fas fa-exclamation-triangle"></i>
+            {{ analyse.statistiques.message }}
+        </div>
+    {% elif analyse.statistiques %}
+        <div class="row mb-4">
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <div class="stat-value">{{ analyse.statistiques.poids_initial_g }}g</div>
+                    <div class="stat-label">Poids Initial</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <div class="stat-value">{{ analyse.statistiques.poids_final_g }}g</div>
+                    <div class="stat-label">Poids Final</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <div class="stat-value">{{ analyse.statistiques.croissance_totale_g }}g</div>
+                    <div class="stat-label">Croissance Totale</div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card">
+                    <div class="stat-value">{{ analyse.statistiques.periode_jours }}j</div>
+                    <div class="stat-label">Période d'Observation</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Comparaison des taux -->
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <div class="stat-card">
+                    <div class="stat-value">{{ analyse.statistiques.taux_moyen_reel_g_jour }}g/j</div>
+                    <div class="stat-label">Taux Réel Moyen</div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="stat-card">
+                    <div class="stat-value">{{ analyse.statistiques.taux_estime_g_jour }}g/j</div>
+                    <div class="stat-label">Taux Estimé</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Efficacité -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="stat-card">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="stat-value">{{ analyse.statistiques.pourcentage_difference }}%</div>
+                            <div class="stat-label">Différence vs Estimé</div>
+                        </div>
+                        <div>
+                            <span class="efficacite-badge efficacite-{{ analyse.statistiques.efficacite_croissance }}">
+                                {{ analyse.statistiques.efficacite_croissance|title }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Contrôles des graphiques -->
+    {% if analyse.donnees_croissance %}
+    <div class="chart-controls">
+        <h6 class="mb-3">
+            <i class="fas fa-chart-bar me-2"></i>
+            Contrôles des Graphiques
+        </h6>
+        <div class="d-flex flex-wrap">
+            <button class="btn-toggle active" data-chart="poids" data-series="estime">
+                <i class="fas fa-chart-line me-2"></i>
+                Poids Estimé
+            </button>
+            <button class="btn-toggle active" data-chart="poids" data-series="reel">
+                <i class="fas fa-chart-line me-2"></i>
+                Poids Réel
+            </button>
+            <button class="btn-toggle" data-chart="taux" data-series="estime">
+                <i class="fas fa-chart-area me-2"></i>
+                Taux Estimé
+            </button>
+            <button class="btn-toggle" data-chart="taux" data-series="reel">
+                <i class="fas fa-chart-area me-2"></i>
+                Taux Réel
+            </button>
+        </div>
+    </div>
+    {% else %}
+        <div class="alert alert-info">
+            <i class="fas fa-info-circle"></i>
+            Aucune donnée de croissance disponible pour ce bassin.
+        </div>
+    {% endif %}
+
+    <!-- Graphiques -->
+    {% if analyse.donnees_croissance %}
+        <div class="row">
+            <div class="col-md-6">
+    <div class="chart-container">
+        <h5 class="mb-3">
+            <i class="fas fa-weight me-2"></i>
+            Évolution du Poids (grammes)
+        </h5>
+                    <canvas id="poidsChart" width="400" height="150"></canvas>
+                </div>
+    </div>
+            <div class="col-md-6">
+    <div class="chart-container">
+        <h5 class="mb-3">
+            <i class="fas fa-tachometer-alt me-2"></i>
+            Évolution du Taux de Croissance (g/jour)
+        </h5>
+                    <canvas id="tauxChart" width="400" height="150"></canvas>
+                </div>
+            </div>
+    </div>
+
+        <!-- Données JSON pour les graphiques -->
+        {{ analyse.graphique_data|json_script:"graphData" }}
+    {% endif %}
+
+    <!-- Données détaillées -->
+    {% if analyse.donnees_croissance %}
+    <div class="chart-container">
+        <h5 class="mb-3">
+            <i class="fas fa-table me-2"></i>
+            Données Détaillées
+        </h5>
+            <div class="row">
+                    {% for donnee in analyse.donnees_croissance %}
+                    <div class="col-md-6 col-lg-4 mb-3">
+                        <div class="stat-card">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <div>
+                                    <h6 class="mb-1">{{ donnee.date|date:"d/m/Y" }}</h6>
+                                    <small class="text-muted">Jour {{ donnee.jours_ecoules }}</small>
+                                </div>
+                                {% if donnee.temperature %}
+                                    <span class="badge badge-info">{{ donnee.temperature|floatformat:1 }}°C</span>
+                                {% endif %}
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-6">
+                                    <small class="text-muted">Poids Estimé</small>
+                                    <div class="font-weight-bold">{{ donnee.poids_estime|floatformat:1 }}g</div>
+                                </div>
+                                <div class="col-6">
+                                    <small class="text-muted">Poids Réel</small>
+                                    <div class="font-weight-bold">
+                                        {% if donnee.poids_reel %}
+                                            {{ donnee.poids_reel|floatformat:1 }}g
+                                {% else %}
+                                    <span class="text-muted">--</span>
+                                {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="row mt-2">
+                                <div class="col-6">
+                                    <small class="text-muted">Taux Estimé</small>
+                                    <div class="font-weight-bold">{{ donnee.taux_estime|floatformat:2 }}g/j</div>
+                                </div>
+                                <div class="col-6">
+                                    <small class="text-muted">Taux Réel</small>
+                                    <div class="font-weight-bold">
+                                        {% if donnee.taux_reel %}
+                                            {{ donnee.taux_reel|floatformat:2 }}g/j
+                                {% else %}
+                                    <span class="text-muted">--</span>
+                                {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            {% if donnee.ph or donnee.oxygene %}
+                                <div class="row mt-2">
+                                    {% if donnee.ph %}
+                                        <div class="col-6">
+                                            <small class="text-muted">pH</small>
+                                            <div class="font-weight-bold">{{ donnee.ph|floatformat:1 }}</div>
+                                        </div>
+                                    {% endif %}
+                                    {% if donnee.oxygene %}
+                                        <div class="col-6">
+                                            <small class="text-muted">O₂</small>
+                                            <div class="font-weight-bold">{{ donnee.oxygene|floatformat:1 }} mg/L</div>
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% empty %}
+                    <div class="col-12 text-center text-muted">
+                        <i class="fas fa-info-circle fa-3x mb-3"></i>
+                        <p>Aucune donnée de croissance disponible</p>
+                    </div>
+                    {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Vérifier si les données existent
+    const graphDataElement = document.getElementById('graphData');
+    if (!graphDataElement) {
+        console.log('Aucune donnée de graphique disponible');
+    } else {
+    // Données du graphique
+        const graphData = JSON.parse(graphDataElement.textContent);
+        
+        console.log('Données du graphique:', graphData);
+        
+        // Vérifier si les données existent
+        if (!graphData || !graphData.labels || graphData.labels.length === 0) {
+            console.error('Aucune donnée disponible pour les graphiques');
+            document.querySelectorAll('.chart-container').forEach(container => {
+                container.innerHTML = '<div class="alert alert-warning"><i class="fas fa-exclamation-triangle"></i> Aucune donnée disponible pour afficher les graphiques</div>';
+            });
+        } else {
+    // Configuration des graphiques
+    const chartConfig = {
+        type: 'line',
+        options: {
+            responsive: true,
+                maintainAspectRatio: false,
+            interaction: {
+                mode: 'index',
+                intersect: false,
+            },
+            scales: {
+                x: {
+                    display: true,
+                    title: {
+                            display: false
+                    }
+                },
+                y: {
+                    display: true,
+                    title: {
+                            display: false
+                    }
+                }
+            },
+            plugins: {
+                legend: {
+                        display: true,
+                        position: 'top'
+                }
+            }
+        }
+    };
+
+    // Graphique des poids
+    const poidsCtx = document.getElementById('poidsChart').getContext('2d');
+    const poidsChart = new Chart(poidsCtx, {
+        ...chartConfig,
+        data: {
+            labels: graphData.labels,
+            datasets: [
+                {
+                    label: 'Poids Estimé',
+                    data: graphData.poids_estimes,
+                    borderColor: '#667eea',
+                    backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                    tension: 0.4,
+                    hidden: false
+                },
+                {
+                    label: 'Poids Réel',
+                    data: graphData.poids_reels,
+                    borderColor: '#764ba2',
+                    backgroundColor: 'rgba(118, 75, 162, 0.1)',
+                    tension: 0.4,
+                    hidden: false
+                }
+            ]
+        }
+    });
+
+    // Graphique des taux
+    const tauxCtx = document.getElementById('tauxChart').getContext('2d');
+    const tauxChart = new Chart(tauxCtx, {
+        ...chartConfig,
+        data: {
+            labels: graphData.labels,
+            datasets: [
+                {
+                    label: 'Taux Estimé',
+                    data: graphData.taux_estimes,
+                    borderColor: '#28a745',
+                    backgroundColor: 'rgba(40, 167, 69, 0.1)',
+                    tension: 0.4,
+                    hidden: true
+                },
+                {
+                    label: 'Taux Réel',
+                    data: graphData.taux_reels,
+                    borderColor: '#dc3545',
+                    backgroundColor: 'rgba(220, 53, 69, 0.1)',
+                    tension: 0.4,
+                    hidden: true
+                }
+            ]
+        }
+    });
+
+    // Contrôles des graphiques
+    document.querySelectorAll('.btn-toggle').forEach(button => {
+        button.addEventListener('click', function() {
+            const chart = this.dataset.chart;
+            const series = this.dataset.series;
+            const isActive = this.classList.contains('active');
+            
+            // Toggle button state
+            this.classList.toggle('active');
+            
+            // Toggle chart visibility
+            if (chart === 'poids') {
+                const datasetIndex = series === 'estime' ? 0 : 1;
+                poidsChart.data.datasets[datasetIndex].hidden = !isActive;
+                poidsChart.update();
+            } else if (chart === 'taux') {
+                const datasetIndex = series === 'estime' ? 0 : 1;
+                tauxChart.data.datasets[datasetIndex].hidden = !isActive;
+                tauxChart.update();
+            }
+        });
+    });
+        }
+    }
+</script>
+{% endblock %} 

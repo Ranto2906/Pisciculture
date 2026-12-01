@@ -1,0 +1,476 @@
+{% extends 'base_modern.html' %}
+{% load static %}
+
+{% block title %}Liste des Achats d'Aliments - Gestion Pisciculture{% endblock %}
+
+{% block page_title %}Liste des Achats d'Aliments{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header avec statistiques -->
+     <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-gradient-primary text-white">
+                <div class="card-body" style="background:linear-gradient(135deg, #414d7d 0%, #414d7d 100%); border-radius:5px;">
+                    <div class="d-flex justify-content-between align-items-center" >
+                        <div >
+                            <h1 class="mb-2">
+                                <i class="fas fa-shopping-cart me-3"></i>
+                                Gestion des Achats d'Aliments
+                            </h1>
+                            <p class="mb-0 opacity-75">
+                                Validation des achats et suivi du stock d'aliments
+                            </p>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'achataliment_create' %}" class="btn btn-light ">
+                                <i class="fas fa-plus me-1"></i>
+                                Nouvel Achat
+                            </a>
+                           
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Messages flash -->
+    {% if messages %}
+        <div class="row mb-4 fade-in" style="animation-delay: 0.1s;">
+            <div class="col-12">
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-sm">
+                        <i class="fas fa-info-circle me-2"></i>
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Stock Total par Aliment -->
+    {% if stocks %}
+        <div class="row mb-4 fade-in" style="animation-delay: 0.2s;">
+            <div class="col-12">
+                <div class="card shadow-lg border-0">
+                    <div class="card-header bg-light border-0 py-3">
+                        <h5 class="mb-0 fw-bold text-dark">
+                            <i class="fas fa-chart-pie me-3 text-primary"></i>
+                            Stock Total par Aliment
+                        </h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th class="px-4 py-3">
+                                            <i class="fas fa-fish me-2"></i>Aliment
+                                        </th>
+                                        <th class="px-4 py-3">
+                                            <i class="fas fa-weight-hanging me-2"></i>Stock Total (kg)
+                                        </th>
+                                        <th class="px-4 py-3">
+                                            <i class="fas fa-exclamation-triangle me-2"></i>Seuil Minimum (kg)
+                                        </th>
+                                        <th class="px-4 py-3">
+                                            <i class="fas fa-info-circle me-2"></i>Statut
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for stock in stocks %}
+                                        <tr class="{% if stock.alerte_seuil %}table-warning{% endif %}">
+                                            <td class="px-4 py-3">
+                                                <div class="d-flex align-items-center">
+                                                    <div class="bg-primary bg-opacity-10 p-2 rounded me-3">
+                                                        <i class="fas fa-fish text-primary"></i>
+                                                    </div>
+                                                    <span class="fw-bold">{{ stock.aliment }}</span>
+                                                </div>
+                                            </td>
+                                            <td class="px-4 py-3">
+                                                <span class="fw-bold fs-5">{{ stock.stock_total|floatformat:2 }}</span>
+                                                <small class="text-muted">kg</small>
+                                            </td>
+                                            <td class="px-4 py-3">
+                                                <span class="text-muted">{{ stock.seuil_kg|floatformat:2 }} kg</span>
+                                            </td>
+                                            <td class="px-4 py-3">
+                                                {% if stock.alerte_seuil %}
+                                                    <span class="badge bg-warning text-dark">
+                                                        <i class="fas fa-exclamation-triangle me-1"></i>
+                                                        Sous seuil
+                                                    </span>
+                                                {% else %}
+                                                    <span class="badge bg-success">
+                                                        <i class="fas fa-check-circle me-1"></i>
+                                                        OK
+                                                    </span>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Liste des Mouvements -->
+    {% if objects %}
+        <div class="row mb-4 fade-in" style="animation-delay: 0.3s;">
+            <div class="col-12">
+                <div class="card shadow-lg border-0">
+                    <div class="card-header bg-light border-0 py-3">
+                        <h5 class="mb-0 fw-bold text-dark">
+                            <i class="fas fa-list me-3 text-primary"></i>
+                            Mouvements de Stock d'Aliments
+                        </h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th class="px-4 py-3">
+                                            <i class="fas fa-fish me-2"></i>Aliment
+                                        </th>
+                                        <th class="px-4 py-3">
+                                            <i class="fas fa-weight-hanging me-2"></i>Quantité (kg)
+                                        </th>
+                                        <th class="px-4 py-3">
+                                            <i class="fas fa-money-bill me-2"></i>Prix Total
+                                        </th>
+                                        <th class="px-4 py-3">
+                                            <i class="fas fa-calendar me-2"></i>Date
+                                        </th>
+                                        <th class="px-4 py-3">
+                                            <i class="fas fa-exchange-alt me-2"></i>Type
+                                        </th>
+                                        <th class="px-4 py-3">
+                                            <i class="fas fa-user me-2"></i>Employé
+                                        </th>
+                                        <th class="px-4 py-3">
+                                            <i class="fas fa-info-circle me-2"></i>Statut
+                                        </th>
+                                        <th class="px-4 py-3">
+                                            <i class="fas fa-cogs me-2"></i>Actions
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for obj in objects %}
+                                        <tr>
+                                            <td class="px-4 py-3">
+                                                <div class="d-flex align-items-center">
+                                                    <div class="bg-primary bg-opacity-10 p-2 rounded me-3">
+                                                        <i class="fas fa-fish text-primary"></i>
+                                                    </div>
+                                                    <span class="fw-bold">{{ obj.display_fields.aliment }}</span>
+                                                </div>
+                                            </td>
+                                            <td class="px-4 py-3">
+                                                <span class="fw-bold">{{ obj.display_fields.quantite_aliment }}</span>
+                                                <small class="text-muted">kg</small>
+                                            </td>
+                                            <td class="px-4 py-3">
+                                                <span class="fw-bold text-success">{{ obj.display_fields.prix_total }}</span>
+                                                <small class="text-muted">Ar</small>
+                                            </td>
+                                            <td class="px-4 py-3">
+                                                <span class="text-muted">{{ obj.display_fields.date|date:"d/m/Y" }}</span>
+                                            </td>
+                                            <td class="px-4 py-3">
+                                                <span class="badge bg-info">{{ obj.display_fields.type_mouvement }}</span>
+                                            </td>
+                                            <td class="px-4 py-3">
+                                                <div class="d-flex align-items-center">
+                                                    <div class="bg-secondary bg-opacity-10 p-2 rounded me-2">
+                                                        <i class="fas fa-user text-secondary"></i>
+                                                    </div>
+                                                    <span>{{ obj.display_fields.employe_demandeur }}</span>
+                                                </div>
+                                            </td>
+                                            <td class="px-4 py-3">
+                                                {% if obj.display_fields.statut == 'en_attente' %}
+                                                    <span class="badge bg-warning text-dark">
+                                                        <i class="fas fa-clock me-1"></i>
+                                                        En attente
+                                                    </span>
+                                                {% elif obj.display_fields.statut == 'valide' %}
+                                                    <span class="badge bg-success">
+                                                        <i class="fas fa-check-circle me-1"></i>
+                                                        Validé
+                                                    </span>
+                                                {% elif obj.display_fields.statut == 'rejete' %}
+                                                    <span class="badge bg-danger">
+                                                        <i class="fas fa-times-circle me-1"></i>
+                                                        Rejeté
+                                                    </span>
+                                                {% else %}
+                                                    <span class="badge bg-secondary">{{ obj.display_fields.statut }}</span>
+                                                {% endif %}
+                                            </td>
+                                            <td class="px-4 py-3">
+                                                {% if obj.display_fields.statut == 'en_attente' %}
+                                                    <div class="btn-group" role="group">
+                                                        <button type="button" 
+                                                                class="btn btn-success btn-sm" 
+                                                                data-bs-toggle="modal" 
+                                                                data-bs-target="#validationModal"
+                                                                data-mouvement-id="{{ obj.id }}"
+                                                                data-mouvement-type="achat"
+                                                                data-action="valider"
+                                                                data-aliment="{{ obj.display_fields.aliment }}"
+                                                                data-quantite="{{ obj.display_fields.quantite_aliment }}"
+                                                                data-prix="{{ obj.display_fields.prix_total }}">
+                                                            <i class="fas fa-check"></i>
+                                                        </button>
+                                                        <button type="button" 
+                                                                class="btn btn-danger btn-sm" 
+                                                                data-bs-toggle="modal" 
+                                                                data-bs-target="#validationModal"
+                                                                data-mouvement-id="{{ obj.id }}"
+                                                                data-mouvement-type="achat"
+                                                                data-action="rejeter"
+                                                                data-aliment="{{ obj.display_fields.aliment }}"
+                                                                data-quantite="{{ obj.display_fields.quantite_aliment }}"
+                                                                data-prix="{{ obj.display_fields.prix_total }}">
+                                                            <i class="fas fa-times"></i>
+                                                        </button>
+                                                    </div>
+                                                {% else %}
+                                                    <span class="text-muted">-</span>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% else %}
+        <!-- Message si aucun mouvement -->
+        <div class="row mb-4 fade-in" style="animation-delay: 0.3s;">
+            <div class="col-12">
+                <div class="card shadow-lg border-0">
+                    <div class="card-body text-center py-5">
+                        <div class="mb-4">
+                            <i class="fas fa-inbox fa-4x text-muted"></i>
+                        </div>
+                        <h4 class="text-muted mb-3">Aucun mouvement de stock d'aliment trouvé</h4>
+                        <p class="text-muted mb-4">Commencez par ajouter un achat d'aliment</p>
+                        <a href="{% url 'achataliment_create' %}" class="btn btn-primary btn-lg">
+                            <i class="fas fa-plus me-2"></i>
+                            Ajouter un achat
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Actions -->
+
+</div>
+
+<!-- Modal de confirmation -->
+<div class="modal fade" id="validationModal" tabindex="-1" aria-labelledby="validationModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="validationModalLabel">
+                    <i class="fas fa-question-circle me-2"></i>
+                    Confirmation
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="modalContent">
+                    <!-- Le contenu sera rempli par JavaScript -->
+                </div>
+                <div id="raisonRejetDiv" style="display: none;">
+                    <div class="form-group mt-3">
+                        <label for="raisonRejet" class="form-label">Raison du rejet (optionnel):</label>
+                        <textarea id="raisonRejet" class="form-control" rows="3" placeholder="Expliquez la raison du rejet..."></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-2"></i>Annuler
+                </button>
+                <form id="validationForm" method="POST" style="display: inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-primary" id="confirmButton">
+                        <i class="fas fa-check me-2"></i>Confirmer
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const validationModal = document.getElementById('validationModal');
+    const modalContent = document.getElementById('modalContent');
+    const raisonRejetDiv = document.getElementById('raisonRejetDiv');
+    const validationForm = document.getElementById('validationForm');
+    const confirmButton = document.getElementById('confirmButton');
+    
+    validationModal.addEventListener('show.bs.modal', function(event) {
+        const button = event.relatedTarget;
+        const mouvementId = button.getAttribute('data-mouvement-id');
+        const mouvementType = button.getAttribute('data-mouvement-type');
+        const action = button.getAttribute('data-action');
+        const aliment = button.getAttribute('data-aliment');
+        const quantite = button.getAttribute('data-quantite');
+        const prix = button.getAttribute('data-prix');
+        
+        // Définir l'URL de l'action
+        let actionUrl;
+        if (mouvementType === 'achat') {
+            if (action === 'valider') {
+                actionUrl = `/achataliment/valider/${mouvementId}/`;
+            } else if (action === 'rejeter') {
+                actionUrl = `/achataliment/rejeter/${mouvementId}/`;
+            }
+        }
+        
+        // Mettre à jour le formulaire
+        validationForm.action = actionUrl;
+        
+        // Afficher/masquer le champ raison de rejet
+        if (action === 'rejeter') {
+            raisonRejetDiv.style.display = 'block';
+            confirmButton.className = 'btn btn-danger';
+            confirmButton.innerHTML = '<i class="fas fa-times me-2"></i>Rejeter';
+        } else {
+            raisonRejetDiv.style.display = 'none';
+            confirmButton.className = 'btn btn-success';
+            confirmButton.innerHTML = '<i class="fas fa-check me-2"></i>Valider';
+        }
+        
+        // Mettre à jour le contenu du modal
+        if (action === 'valider') {
+            modalContent.innerHTML = `
+                <div class="text-center">
+                    <i class="fas fa-check-circle fa-3x text-success mb-3"></i>
+                    <h5 class="mb-3">Valider cet achat d'aliment ?</h5>
+                    <div class="alert alert-info">
+                        <strong>Aliment:</strong> ${aliment}<br>
+                        <strong>Quantité:</strong> ${quantite} kg<br>
+                        <strong>Prix Total:</strong> ${prix} Ar
+                    </div>
+                    <p class="text-muted">Cette action validera l'achat et mettra à jour le stock.</p>
+                </div>
+            `;
+        } else if (action === 'rejeter') {
+            modalContent.innerHTML = `
+                <div class="text-center">
+                    <i class="fas fa-times-circle fa-3x text-danger mb-3"></i>
+                    <h5 class="mb-3">Rejeter cet achat d'aliment ?</h5>
+                    <div class="alert alert-warning">
+                        <strong>Aliment:</strong> ${aliment}<br>
+                        <strong>Quantité:</strong> ${quantite} kg<br>
+                        <strong>Prix Total:</strong> ${prix} Ar
+                    </div>
+                    <p class="text-muted">Cette action rejettera la demande d'achat.</p>
+                </div>
+            `;
+        }
+    });
+    
+    // Gérer la soumission du formulaire
+    validationForm.addEventListener('submit', function(e) {
+        const raisonRejet = document.getElementById('raisonRejet').value;
+        const action = validationForm.action;
+        
+        // Ajouter la raison de rejet au formulaire si nécessaire
+        if (action.includes('rejeter') && raisonRejet) {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'raison_rejet';
+            input.value = raisonRejet;
+            validationForm.appendChild(input);
+        }
+    });
+});
+</script>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Animations personnalisées */
+    .fade-in {
+        animation: fadeInUp 0.6s ease-out forwards;
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    
+    @keyframes fadeInUp {
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    /* Améliorations des tableaux */
+    .table {
+        margin-bottom: 0;
+    }
+    
+    .table th {
+        font-weight: 600;
+        color: var(--text-dark);
+        border-bottom: 2px solid var(--border-color);
+    }
+    
+    .table td {
+        vertical-align: middle;
+        border-bottom: 1px solid var(--border-color);
+    }
+    
+    .table-hover tbody tr:hover {
+        background-color: rgba(102, 126, 234, 0.05);
+    }
+    
+    /* Améliorations des badges */
+    .badge {
+        font-size: 0.75rem;
+        font-weight: 500;
+        padding: 0.5rem 0.75rem;
+        border-radius: 0.5rem;
+    }
+    
+    /* Améliorations des boutons */
+    .btn-group .btn {
+        border-radius: 0.25rem;
+        margin: 0 0.125rem;
+    }
+    
+    /* Responsive */
+    @media (max-width: 768px) {
+        .table-responsive {
+            font-size: 0.875rem;
+        }
+        
+        .btn-lg {
+            padding: 0.75rem 1.5rem;
+            font-size: 1rem;
+        }
+    }
+</style>
+{% endblock %} 

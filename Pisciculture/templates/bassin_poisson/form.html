@@ -1,0 +1,477 @@
+{% extends 'base_modern.html' %}
+{% load static %}
+
+{% block title %}
+    {% if object %}Modifier{% else %}Nouvelle{% endif %} Association Bassin-Poisson
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="card-title mb-0">
+                        <i class="fas fa-fish me-2"></i>
+                        {% if object %}
+                            Modifier l'Association Bassin-Poisson
+                        {% else %}
+                            Nouvelle Association Bassin-Poisson
+                        {% endif %}
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <form method="POST" id="bassinPoissonForm">
+                        {% csrf_token %}
+                        
+                        <!-- Type d'opération -->
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="{{ form.type_operation.id_for_label }}" class="form-label">
+                                    Type d'opération <span class="text-danger">*</span>
+                                </label>
+                                {{ form.type_operation }}
+                                {% if form.type_operation.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {{ form.type_operation.errors.0 }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Lot de poissons -->
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="{{ form.id_lot_poisson.id_for_label }}" class="form-label">
+                                    Lot de Poissons <span class="text-danger">*</span>
+                                </label>
+                                {{ form.id_lot_poisson }}
+                                {% if form.id_lot_poisson.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {{ form.id_lot_poisson.errors.0 }}
+                                    </div>
+                                {% endif %}
+                                <div class="form-text">
+                                    <button type="button" class="btn btn-sm btn-outline-info" onclick="suggestBassin()">
+                                        <i class="fas fa-lightbulb me-1"></i>Suggérer un bassin
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Bassin -->
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="{{ form.id_bassin.id_for_label }}" class="form-label">
+                                    Bassin <span class="text-danger">*</span>
+                                </label>
+                                {{ form.id_bassin }}
+                                {% if form.id_bassin.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {{ form.id_bassin.errors.0 }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Dates -->
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="{{ form.date_debut.id_for_label }}" class="form-label">
+                                    Date de début <span class="text-danger">*</span>
+                                </label>
+                                {{ form.date_debut }}
+                                {% if form.date_debut.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {{ form.date_debut.errors.0 }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6">
+                                <label for="{{ form.date_fin.id_for_label }}" class="form-label">
+                                    Date de fin
+                                </label>
+                                {{ form.date_fin }}
+                                {% if form.date_fin.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {{ form.date_fin.errors.0 }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Statut -->
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="{{ form.statut.id_for_label }}" class="form-label">
+                                    Statut <span class="text-danger">*</span>
+                                </label>
+                                {{ form.statut }}
+                                {% if form.statut.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {{ form.statut.errors.0 }}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Boutons d'action -->
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="d-flex justify-content-between">
+                                    <a href="{% url 'bassinpoisson_list' %}" class="btn btn-secondary">
+                                        <i class="fas fa-arrow-left me-2"></i>Retour
+                                    </a>
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-save me-2"></i>
+                                        {% if object %}Mettre à jour{% else %}Créer{% endif %}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal pour les suggestions de bassins -->
+<div class="modal fade" id="suggestBassinModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-lightbulb me-2"></i>
+                    Suggestions de Bassins
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="suggestionsContainer">
+                    <!-- Les suggestions seront chargées ici -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fermer</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Mise à jour des choix selon le type d'opération
+function updateLotChoices() {
+    const typeOperation = document.getElementById('id_type_operation').value;
+    
+    // Mettre à jour les lots
+    fetch(`/bassinpoisson/get-lots/?type_operation=${typeOperation}`)
+        .then(response => response.json())
+        .then(data => {
+            const lotSelect = document.getElementById('id_id_lot_poisson');
+            lotSelect.innerHTML = '';
+            
+            if (data.lots && data.lots.length > 0) {
+                // Ajouter une option vide par défaut
+                const defaultOption = document.createElement('option');
+                defaultOption.value = '';
+                defaultOption.text = typeOperation === 'assignation' ? 
+                    'Sélectionnez un lot à assigner' : 
+                    'Sélectionnez un lot à transférer';
+                lotSelect.appendChild(defaultOption);
+                
+                data.lots.forEach(lot => {
+                    const option = document.createElement('option');
+                    option.value = lot.id;
+                    option.text = lot.label;
+                    lotSelect.appendChild(option);
+                });
+                
+                // Réinitialiser la sélection du bassin
+                const bassinSelect = document.getElementById('id_id_bassin');
+                if (bassinSelect) {
+                    bassinSelect.value = '';
+                }
+            } else {
+                const noOption = document.createElement('option');
+                noOption.text = typeOperation === 'assignation' ? 
+                    'Aucun lot disponible pour assignation' : 
+                    'Aucun lot assigné pour transfert';
+                noOption.disabled = true;
+                lotSelect.appendChild(noOption);
+            }
+        })
+        .catch(error => {
+            console.error('Erreur:', error);
+            const lotSelect = document.getElementById('id_id_lot_poisson');
+            lotSelect.innerHTML = '<option>Erreur lors du chargement</option>';
+        });
+}
+
+// Suggestion de bassins
+function suggestBassin() {
+    const lotId = document.getElementById('id_id_lot_poisson').value;
+    if (!lotId || lotId === '') {
+        alert('Veuillez sélectionner un lot de poissons.');
+        return;
+    }
+    
+    // Vérifier que le lot n'est pas l'option par défaut
+    const lotSelect = document.getElementById('id_id_lot_poisson');
+    const selectedOption = lotSelect.options[lotSelect.selectedIndex];
+    if (selectedOption.disabled || selectedOption.value === '') {
+        alert('Veuillez sélectionner un lot de poissons valide.');
+        return;
+    }
+
+    const modal = new bootstrap.Modal(document.getElementById('suggestBassinModal'));
+    modal.show();
+    
+    const container = document.getElementById('suggestionsContainer');
+    container.innerHTML = '<div class="text-center"><i class="fas fa-spinner fa-spin"></i> Recherche des bassins optimaux...</div>';
+
+    fetch(`/bassinpoisson/suggest/?lot_id=${lotId}&mode=list`)
+        .then(response => response.json())
+        .then(data => {
+            container.innerHTML = '';
+            
+            if (data.error) {
+                container.innerHTML = `<div class="alert alert-danger">${data.error}</div>`;
+                return;
+            }
+
+            if (data.suggestions.length === 0) {
+                container.innerHTML = '<div class="alert alert-warning"><i class="fas fa-exclamation-triangle"></i> Aucun bassin disponible pour ce lot.</div>';
+                return;
+            }
+
+            // Ajouter des informations sur le lot et les critères de sélection
+            const infoDiv = document.createElement('div');
+            infoDiv.className = 'alert alert-info mb-3';
+            infoDiv.innerHTML = `
+                <h6><i class="fas fa-info-circle"></i> Critères de sélection</h6>
+                <ul class="mb-0">
+                    <li><strong>Bassin optimal</strong> : Meilleur rapport capacité/espace requis</li>
+                    <li><strong>Densité utilisée</strong> : ${data.suggestions[0].fish_density_used} poissons/m³</li>
+                    <li>Les bassins sont triés par efficacité d'utilisation</li>
+                </ul>
+            `;
+            container.appendChild(infoDiv);
+
+            const table = document.createElement('table');
+            table.className = 'table table-striped';
+            table.innerHTML = `
+                <thead class="table-dark">
+                    <tr>
+                        <th>Rang</th>
+                        <th>Bassin</th>
+                        <th>Capacité</th>
+                        <th>Espace Requis</th>
+                        <th>Espace Restant</th>
+                        <th>Utilisation</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            `;
+
+            const tbody = table.querySelector('tbody');
+            data.suggestions.forEach((suggestion, index) => {
+                const row = document.createElement('tr');
+                
+                // Classe pour le bassin optimal
+                if (suggestion.is_optimal) {
+                    row.className = 'table-success';
+                } else if (!suggestion.is_sufficient) {
+                    row.className = 'table-danger';
+                }
+                
+                const rangBadge = suggestion.is_optimal ? 
+                    '<span class="badge bg-success"><i class="fas fa-star"></i> Optimal</span>' : 
+                    `<span class="badge bg-secondary">#${index + 1}</span>`;
+                
+                const utilisationText = suggestion.pourcentage_utilisation ? 
+                    `${suggestion.pourcentage_utilisation.toFixed(1)}%` : 
+                    '<span class="text-danger">N/A</span>';
+                
+                row.innerHTML = `
+                    <td>${rangBadge}</td>
+                    <td>
+                        <strong>${suggestion.name}</strong>
+                        <br><small class="text-muted">${suggestion.type_bassin}</small>
+                    </td>
+                    <td>${suggestion.capacite} m³</td>
+                    <td>${suggestion.espace_requis.toFixed(2)} m³</td>
+                    <td>
+                        ${suggestion.espace_restant !== null ? 
+                            suggestion.espace_restant.toFixed(2) + ' m³' : 
+                            '<span class="text-danger">Insuffisant</span>'}
+                    </td>
+                    <td>${utilisationText}</td>
+                    <td>
+                        <button type="button" class="btn btn-sm ${suggestion.is_optimal ? 'btn-success' : 'btn-primary'}" 
+                                onclick="selectBassin(${suggestion.id}, ${suggestion.is_sufficient})">
+                            <i class="fas fa-check me-1"></i>
+                            ${suggestion.is_optimal ? 'Sélectionner Optimal' : 'Sélectionner'}
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+
+            container.appendChild(table);
+        })
+        .catch(error => {
+            console.error('Erreur lors de la suggestion:', error);
+            container.innerHTML = `
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    Erreur lors du chargement des suggestions. Veuillez réessayer.
+                </div>
+            `;
+        });
+}
+
+    // Sélectionner un bassin
+    function selectBassin(bassinId, isSufficient) {
+        if (!isSufficient && !confirm('La capacité de ce bassin est insuffisante pour ce lot à maturité. Voulez-vous continuer ?')) {
+            return;
+        }
+        
+        // Vérifier que le bassin n'est pas occupé (sauf pour le transfert)
+        const typeOperation = document.getElementById('id_type_operation').value;
+        const bassinSelect = document.getElementById('id_id_bassin');
+        const selectedOption = bassinSelect.querySelector(`option[value="${bassinId}"]`);
+        
+        if (selectedOption && selectedOption.text.includes('[Occupé]') && typeOperation === 'assignation') {
+            alert('Ce bassin est déjà occupé. Veuillez choisir un bassin disponible.');
+            return;
+        }
+        
+        document.getElementById('id_id_bassin').value = bassinId;
+        bootstrap.Modal.getInstance(document.getElementById('suggestBassinModal')).hide();
+    }
+
+    // Initialisation
+    document.addEventListener('DOMContentLoaded', function() {
+        // Événement pour le changement de type d'opération
+        const typeOperationSelect = document.getElementById('id_type_operation');
+        if (typeOperationSelect) {
+            typeOperationSelect.addEventListener('change', function() {
+                updateLotChoices();
+                // Réinitialiser les sélections
+                resetFormSelections();
+            });
+        }
+        
+        // Validation du formulaire avant soumission
+        const form = document.querySelector('form');
+        if (form) {
+            form.addEventListener('submit', function(e) {
+                const typeOperation = document.getElementById('id_type_operation').value;
+                const lotSelect = document.getElementById('id_id_lot_poisson');
+                const bassinSelect = document.getElementById('id_id_bassin');
+                
+                // Vérifier que les champs requis sont remplis
+                if (!lotSelect.value || !bassinSelect.value) {
+                    e.preventDefault();
+                    alert('Veuillez sélectionner un lot et un bassin.');
+                    return;
+                }
+                
+                // Vérifier que le bassin n'est pas occupé pour l'assignation
+                if (typeOperation === 'assignation') {
+                    const selectedOption = bassinSelect.options[bassinSelect.selectedIndex];
+                    if (selectedOption.text.includes('[Occupé]')) {
+                        e.preventDefault();
+                        alert('Vous ne pouvez pas assigner un lot à un bassin déjà occupé.');
+                        return;
+                    }
+                }
+            });
+        }
+
+        // Événement pour le changement de lot
+        const lotSelect = document.getElementById('id_id_lot_poisson');
+        if (lotSelect) {
+            lotSelect.addEventListener('change', function() {
+                const selectedLotId = this.value;
+                const typeOperation = document.getElementById('id_type_operation').value;
+                
+                if (selectedLotId && selectedLotId !== '') {
+                    // Mettre à jour les bassins disponibles selon le lot sélectionné
+                    updateBassinChoices(selectedLotId, typeOperation);
+                } else {
+                    // Réinitialiser la sélection du bassin
+                    const bassinSelect = document.getElementById('id_id_bassin');
+                    if (bassinSelect) {
+                        bassinSelect.value = '';
+                        bassinSelect.innerHTML = '<option value="">Sélectionnez un bassin</option>';
+                    }
+                }
+            });
+        }
+        
+        // Fonction pour réinitialiser les sélections
+        function resetFormSelections() {
+            const lotSelect = document.getElementById('id_id_lot_poisson');
+            const bassinSelect = document.getElementById('id_id_bassin');
+            
+            if (lotSelect) lotSelect.value = '';
+            if (bassinSelect) {
+                bassinSelect.value = '';
+                bassinSelect.innerHTML = '<option value="">Sélectionnez un bassin</option>';
+            }
+        }
+        
+        // Fonction pour mettre à jour les choix de bassins
+        function updateBassinChoices(lotId, typeOperation) {
+            const bassinSelect = document.getElementById('id_id_bassin');
+            if (!bassinSelect) return;
+            
+            // Charger les bassins disponibles avec filtrage selon le type d'opération
+            fetch(`/api/bassins/?type_operation=${typeOperation}&lot_id=${lotId}`)
+                .then(response => response.json())
+                .then(data => {
+                    bassinSelect.innerHTML = '<option value="">Sélectionnez un bassin</option>';
+                    
+                    if (data.bassins && data.bassins.length > 0) {
+                        data.bassins.forEach(bassin => {
+                            const option = document.createElement('option');
+                            option.value = bassin.id;
+                            
+                            let text = `Bassin ${bassin.id} - ${bassin.capacite} m³ (${bassin.type})`;
+                            
+                            // Ajouter des indicateurs visuels
+                            if (bassin.is_current_bassin) {
+                                text += ' [Bassin actuel]';
+                                option.style.fontWeight = 'bold';
+                                option.style.color = '#28a745';
+                            } else if (bassin.is_occupied) {
+                                text += ' [Occupé]';
+                                option.style.color = '#dc3545';
+                            } else {
+                                text += ' [Disponible]';
+                                option.style.color = '#28a745';
+                            }
+                            
+                            option.text = text;
+                            bassinSelect.appendChild(option);
+                        });
+                    } else {
+                        const noOption = document.createElement('option');
+                        noOption.text = 'Aucun bassin disponible';
+                        noOption.disabled = true;
+                        bassinSelect.appendChild(noOption);
+                    }
+                })
+                .catch(error => {
+                    console.error('Erreur lors du chargement des bassins:', error);
+                    bassinSelect.innerHTML = '<option value="">Erreur lors du chargement</option>';
+                });
+        }
+    });
+</script>
+{% endblock %} 

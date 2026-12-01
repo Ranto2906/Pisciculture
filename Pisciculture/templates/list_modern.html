@@ -1,0 +1,349 @@
+{% extends 'base_modern.html' %}
+{% load static %}
+
+{% block title %}{% if model_name %}{{ model_name|title }} - Gestion Pisciculture{% else %}Liste - Gestion Pisciculture{% endif %}{% endblock %}
+
+{% block page_title %}{% if model_name %}{{ model_name|title }}{% else %}Liste{% endif %}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-gradient-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h1 class="mb-2">
+                                <i class="fas fa-list me-3"></i>
+                                {% if model_name %}{{ model_name|title }}{% else %}Liste{% endif %}
+                            </h1>
+                            <p class="mb-0 opacity-75">
+                                Gestion des {% if model_name %}{{ model_name|lower }}{% else %}éléments{% endif %}
+                            </p>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a href="{% url model_name|add:'_create' %}" class="btn btn-light">
+                                <i class="fas fa-plus me-1"></i>Nouveau
+                            </a>
+                            <a href="{% url user.role|yesno:'admin_dashboard,utilisateur_dashboard' %}" class="btn btn-outline-light">
+                                <i class="fas fa-arrow-left me-1"></i>Retour
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if message %}
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fas fa-check-circle me-2"></i>
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    {% endif %}
+
+    {% if objects %}
+        <!-- Statistiques -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="card text-center h-100 shadow-sm">
+                    <div class="card-body">
+                        <i class="fas fa-list fa-2x text-primary mb-2"></i>
+                        <h3 class="mb-1">{{ objects|length }}</h3>
+                        <p class="text-muted mb-0">Total</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card text-center h-100 shadow-sm">
+                    <div class="card-body">
+                        <i class="fas fa-search fa-2x text-info mb-2"></i>
+                        <h3 class="mb-1" id="filteredCount">{{ objects|length }}</h3>
+                        <p class="text-muted mb-0">Résultats</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card text-center h-100 shadow-sm">
+                    <div class="card-body">
+                        <i class="fas fa-filter fa-2x text-warning mb-2"></i>
+                        <h3 class="mb-1" id="activeFilters">0</h3>
+                        <p class="text-muted mb-0">Filtres actifs</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Contrôles de filtrage -->
+        <div class="card mb-4 shadow-sm">
+            <div class="card-header bg-light">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-filter me-2"></i>
+                        Filtres de recherche
+                    </h5>
+                    <button class="btn btn-sm btn-outline-primary" onclick="toggleFilters()">
+                        <i class="fas fa-eye-slash" id="filterIcon"></i>
+                        <span id="filterText">Masquer les filtres</span>
+                    </button>
+                </div>
+            </div>
+            <div class="card-body" id="filterSection">
+                <div class="row g-3">
+                    {% for field in fields %}
+                        <div class="col-md-3">
+                            <label class="form-label small fw-bold">{{ field|title }}</label>
+                            <input type="text" 
+                                   class="form-control" 
+                                   id="filter_{{ forloop.counter0 }}"
+                                   placeholder="Filtrer {{ field|title }}..."
+                                   onkeyup="filterTable()">
+                        </div>
+                    {% endfor %}
+                </div>
+                <div class="mt-3 d-flex justify-content-between align-items-center">
+                    <button class="btn btn-sm btn-outline-danger" onclick="clearFilters()">
+                        <i class="fas fa-times me-1"></i>
+                        Effacer tous les filtres
+                    </button>
+                    <span class="text-muted small" id="resultsCount"></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Table avec filtrage -->
+        <div class="card shadow-sm">
+            <div class="card-body p-0">
+                <div class="table-responsive" style="max-height: 60vh;">
+                    <table class="table table-striped table-hover mb-0" id="dataTable">
+                        <thead class="table-dark sticky-top">
+                            <tr>
+                                {% for field in fields %}
+                                    <th>
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <span>{{ field|title }}</span>
+                                            <i class="fas fa-sort text-light" 
+                                               onclick="sortTable({{ forloop.counter0 }})" 
+                                               title="Trier"
+                                               style="cursor: pointer;"></i>
+                                        </div>
+                                    </th>
+                                {% endfor %}
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody">
+                            {% for obj in objects %}
+                                <tr class="data-row">
+                                    {% for field, value in obj.display_fields.items %}
+                                        <td data-field="{{ field }}" data-value="{{ value|lower }}">{{ value }}</td>
+                                    {% endfor %}
+                                    <td>
+                                        <div class="btn-group" role="group">
+                                            <a href="{% url model_name|add:'_update' obj.id %}" 
+                                               class="btn btn-sm btn-primary" 
+                                               title="Modifier">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                            <a href="{% url model_name|add:'_delete' obj.id %}" 
+                                               class="btn btn-sm btn-danger" 
+                                               onclick="return confirm('Êtes-vous sûr de vouloir supprimer cet élément ?');"
+                                               title="Supprimer">
+                                                <i class="fas fa-trash"></i>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Message si aucun résultat -->
+        <div id="noResults" class="text-center py-5" style="display: none;">
+            <div class="card">
+                <div class="card-body">
+                    <i class="fas fa-search fa-3x text-muted mb-3"></i>
+                    <h5 class="text-muted">Aucun résultat trouvé</h5>
+                    <p class="text-muted">Aucun élément ne correspond aux critères de recherche.</p>
+                    <button class="btn btn-outline-primary" onclick="clearFilters()">
+                        <i class="fas fa-times me-1"></i>
+                        Effacer les filtres
+                    </button>
+                </div>
+            </div>
+        </div>
+    {% else %}
+        <!-- Aucun élément -->
+        <div class="row">
+            <div class="col-12">
+                <div class="card text-center py-5">
+                    <div class="card-body">
+                        <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                        <h4 class="text-muted">Aucun {% if model_name %}{{ model_name|title }}{% else %}élément{% endif %} trouvé</h4>
+                        <p class="text-muted">Aucun élément n'a été créé pour le moment.</p>
+                        <a href="{% url model_name|add:'_create' %}" class="btn btn-primary">
+                            <i class="fas fa-plus me-1"></i>
+                            Créer le premier {% if model_name %}{{ model_name|title }}{% else %}élément{% endif %}
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let currentSortColumn = -1;
+    let sortDirection = 1; // 1 pour ascendant, -1 pour descendant
+
+    // Fonction de filtrage
+    function filterTable() {
+        const filters = [];
+        const filterInputs = document.querySelectorAll('.filter-input');
+        
+        // Récupérer tous les filtres
+        filterInputs.forEach((input, index) => {
+            if (input.value.trim() !== '') {
+                filters.push({
+                    columnIndex: index,
+                    value: input.value.toLowerCase().trim()
+                });
+            }
+        });
+
+        const rows = document.querySelectorAll('.data-row');
+        let visibleCount = 0;
+
+        rows.forEach(row => {
+            let shouldShow = true;
+            
+            // Appliquer tous les filtres
+            filters.forEach(filter => {
+                const cell = row.cells[filter.columnIndex];
+                const cellValue = cell.getAttribute('data-value') || cell.textContent.toLowerCase();
+                
+                if (!cellValue.includes(filter.value)) {
+                    shouldShow = false;
+                }
+            });
+
+            // Afficher/masquer la ligne
+            row.style.display = shouldShow ? '' : 'none';
+            if (shouldShow) visibleCount++;
+        });
+
+        // Mettre à jour les compteurs
+        document.getElementById('filteredCount').textContent = visibleCount;
+        document.getElementById('activeFilters').textContent = filters.length;
+        document.getElementById('resultsCount').textContent = `${visibleCount} résultat(s) sur ${rows.length} total`;
+
+        // Afficher/masquer le message "aucun résultat"
+        const noResults = document.getElementById('noResults');
+        if (visibleCount === 0 && filters.length > 0) {
+            noResults.style.display = 'block';
+        } else {
+            noResults.style.display = 'none';
+        }
+    }
+
+    // Fonction de tri
+    function sortTable(columnIndex) {
+        const table = document.getElementById('dataTable');
+        const tbody = table.querySelector('tbody');
+        const rows = Array.from(tbody.querySelectorAll('tr'));
+
+        // Changer la direction si on clique sur la même colonne
+        if (currentSortColumn === columnIndex) {
+            sortDirection *= -1;
+        } else {
+            sortDirection = 1;
+            currentSortColumn = columnIndex;
+        }
+
+        // Trier les lignes
+        rows.sort((a, b) => {
+            const aValue = a.cells[columnIndex].textContent.toLowerCase();
+            const bValue = b.cells[columnIndex].textContent.toLowerCase();
+            
+            if (aValue < bValue) return -1 * sortDirection;
+            if (aValue > bValue) return 1 * sortDirection;
+            return 0;
+        });
+
+        // Réorganiser les lignes dans le DOM
+        rows.forEach(row => tbody.appendChild(row));
+    }
+
+    // Fonction pour basculer l'affichage des filtres
+    function toggleFilters() {
+        const filterSection = document.getElementById('filterSection');
+        const filterIcon = document.getElementById('filterIcon');
+        const filterText = document.getElementById('filterText');
+        
+        if (filterSection.style.display === 'none') {
+            filterSection.style.display = 'block';
+            filterIcon.className = 'fas fa-eye-slash';
+            filterText.textContent = 'Masquer les filtres';
+        } else {
+            filterSection.style.display = 'none';
+            filterIcon.className = 'fas fa-eye';
+            filterText.textContent = 'Afficher les filtres';
+        }
+    }
+
+    // Fonction pour effacer tous les filtres
+    function clearFilters() {
+        const filterInputs = document.querySelectorAll('.filter-input');
+        filterInputs.forEach(input => {
+            input.value = '';
+        });
+        filterTable();
+    }
+
+    // Initialisation
+    document.addEventListener('DOMContentLoaded', function() {
+        filterTable(); // Initialiser les compteurs
+    });
+</script>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .bg-gradient-primary {
+        background: linear-gradient(135deg, #414d7d 0%, #414d7d 100%);
+    }
+    
+    .card {
+        transition: transform 0.2s ease-in-out;
+    }
+    
+    .card:hover {
+        transform: translateY(-1px);
+    }
+    
+    .table-responsive {
+        border-radius: 0.375rem;
+    }
+    
+    .sticky-top {
+        position: sticky;
+        top: 0;
+        z-index: 1020;
+    }
+    
+    .btn-group .btn {
+        transition: all 0.3s ease;
+    }
+    
+    .btn-group .btn:hover {
+        transform: translateY(-1px);
+    }
+</style>
+{% endblock %} 

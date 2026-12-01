@@ -1,0 +1,396 @@
+{% extends 'base_modern.html' %}
+{% load static %}
+
+{% block title %}Liste des Suivis de Bassins{% endblock %}
+
+{% block extra_css %}
+<style>
+    .filter-section {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    
+    .mesure-card {
+        background: white;
+        border-radius: 10px;
+        padding: 15px;
+        margin-bottom: 15px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        border-left: 4px solid #28a745;
+        transition: transform 0.2s;
+    }
+    
+    .mesure-card:hover {
+        transform: translateY(-2px);
+    }
+    
+    .mesure-card.alerte {
+        border-left-color: #dc3545;
+        background: #fff5f5;
+    }
+    
+    .mesure-card.warning {
+        border-left-color: #ffc107;
+        background: #fffbf0;
+    }
+    
+    .parametre-value {
+        font-size: 1.2rem;
+        font-weight: bold;
+    }
+    
+    .parametre-label {
+        font-size: 0.8rem;
+        color: #666;
+        text-transform: uppercase;
+    }
+    
+    .statut-badge {
+        padding: 5px 10px;
+        border-radius: 15px;
+        font-size: 0.8rem;
+        font-weight: bold;
+    }
+    
+    .statut-normal {
+        background: #d4edda;
+        color: #155724;
+    }
+    
+    .statut-alerte {
+        background: #f8d7da;
+        color: #721c24;
+    }
+    
+    .statut-warning {
+        background: #fff3cd;
+        color: #856404;
+    }
+    
+    .export-buttons {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+    }
+    
+    .export-btn {
+        padding: 8px 15px;
+        border-radius: 5px;
+        text-decoration: none;
+        font-size: 0.9rem;
+        transition: all 0.2s;
+    }
+    
+    .export-btn:hover {
+        text-decoration: none;
+        transform: translateY(-1px);
+    }
+    
+    .export-csv {
+        background: #28a745;
+        color: white;
+    }
+    
+    .export-csv:hover {
+        background: #218838;
+        color: white;
+    }
+    
+    .export-pdf {
+        background: #dc3545;
+        color: white;
+    }
+    
+    .export-pdf:hover {
+        background: #c82333;
+        color: white;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- En-tête -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1><i class="fas fa-list mr-3"></i>Suivis de Bassins</h1>
+            <p class="text-muted">Historique complet des mesures physico-chimiques</p>
+        </div>
+        <div>
+            <a href="{% url 'suiviebassin_create' %}" class="btn btn-primary">
+                <i class="fas fa-plus"></i> Nouvelle Mesure
+            </a>
+            <a href="{% url 'suiviebassin_dashboard' %}" class="btn btn-outline-secondary ml-2">
+                <i class="fas fa-chart-bar"></i> Tableau de Bord
+            </a>
+        </div>
+    </div>
+
+    <!-- Filtres -->
+    <div class="filter-section">
+        <h5><i class="fas fa-filter mr-2"></i>Filtres</h5>
+        <form method="GET" class="row">
+            <div class="col-md-2">
+                <label for="bassin" class="form-label">Bassin</label>
+                <select name="bassin" id="bassin" class="form-control">
+                    <option value="">Tous les bassins</option>
+                    {% for bassin in bassins %}
+                    <option value="{{ bassin.id }}" {% if filtres.bassin_id == bassin.id|stringformat:"s" %}selected{% endif %}>
+                        Bassin {{ bassin.id }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label for="periode" class="form-label">Période</label>
+                <select name="periode" id="periode" class="form-control">
+                    <option value="7jours" {% if filtres.periode == '7jours' %}selected{% endif %}>7 derniers jours</option>
+                    <option value="aujourdhui" {% if filtres.periode == 'aujourdhui' %}selected{% endif %}>Aujourd'hui</option>
+                    <option value="mois" {% if filtres.periode == 'mois' %}selected{% endif %}>Ce mois</option>
+                    <option value="personnalise" {% if filtres.periode == 'personnalise' %}selected{% endif %}>Période personnalisée</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label for="espece" class="form-label">Espèce</label>
+                <select name="espece" id="espece" class="form-control">
+                    <option value="">Toutes les espèces</option>
+                    {% for espece in especes %}
+                    <option value="{{ espece.id }}" {% if filtres.espece_id == espece.id|stringformat:"s" %}selected{% endif %}>
+                        {{ espece.nom_commun }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label for="parametre" class="form-label">Paramètre critique</label>
+                <select name="parametre" id="parametre" class="form-control">
+                    <option value="">Tous les paramètres</option>
+                    <option value="temperature" {% if filtres.parametre == 'temperature' %}selected{% endif %}>Température hors normes</option>
+                    <option value="ph" {% if filtres.parametre == 'ph' %}selected{% endif %}>pH hors normes</option>
+                    <option value="oxygene" {% if filtres.parametre == 'oxygene' %}selected{% endif %}>Oxygène critique</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label for="date_debut" class="form-label">Date de début</label>
+                <input type="date" name="date_debut" id="date_debut" class="form-control" value="{{ filtres.date_debut|default:'' }}">
+            </div>
+            <div class="col-md-2">
+                <label for="date_fin" class="form-label">Date de fin</label>
+                <input type="date" name="date_fin" id="date_fin" class="form-control" value="{{ filtres.date_fin|default:'' }}">
+            </div>
+            <div class="col-12 mt-3">
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-search"></i> Filtrer
+                </button>
+                <a href="{% url 'suiviebassin_list' %}" class="btn btn-outline-secondary ml-2">
+                    <i class="fas fa-times"></i> Réinitialiser
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Statistiques -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h3 class="text-primary">{{ stats.total_mesures }}</h3>
+                    <p class="text-muted mb-0">Total mesures</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h3 class="text-warning">{{ stats.mesures_hors_normes }}</h3>
+                    <p class="text-muted mb-0">Hors normes</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h3 class="text-danger">{{ stats.alertes_critiques }}</h3>
+                    <p class="text-muted mb-0">Alertes critiques</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h3 class="text-success">{{ stats.derniere_mesure.date|date:"d/m"|default:"--" }}</h3>
+                    <p class="text-muted mb-0">Dernière mesure</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Boutons d'export -->
+    <div class="export-buttons">
+        <a href="{% url 'suiviebassin_export' %}?{{ request.GET.urlencode }}" class="export-btn export-csv">
+            <i class="fas fa-download"></i> Exporter CSV
+        </a>
+        <a href="#" class="export-btn export-pdf" onclick="exportPDF()">
+            <i class="fas fa-file-pdf"></i> Exporter PDF
+        </a>
+    </div>
+
+    <!-- Liste des mesures -->
+    <div class="row">
+        {% for suivie in objects %}
+        <div class="col-md-6 col-lg-4">
+            <div class="mesure-card {% if suivie.temp < suivie.id_bassin_poisson.id_lot_poisson.id_poisson.temp_min or suivie.temp > suivie.id_bassin_poisson.id_lot_poisson.id_poisson.temp_max or suivie.ph < suivie.id_bassin_poisson.id_lot_poisson.id_poisson.ph_min or suivie.ph > suivie.id_bassin_poisson.id_lot_poisson.id_poisson.ph_max or suivie.oxygene < suivie.id_bassin_poisson.id_lot_poisson.id_poisson.oxy_min %}alerte{% endif %}">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div>
+                        <h6 class="mb-1">Bassin {{ suivie.id_bassin_poisson.id_bassin.id }}</h6>
+                        <small class="text-muted">{{ suivie.id_bassin_poisson.id_lot_poisson.id_poisson.nom_commun }}</small>
+                    </div>
+                    <span class="statut-badge {% if suivie.temp < suivie.id_bassin_poisson.id_lot_poisson.id_poisson.temp_min or suivie.temp > suivie.id_bassin_poisson.id_lot_poisson.id_poisson.temp_max or suivie.ph < suivie.id_bassin_poisson.id_lot_poisson.id_poisson.ph_min or suivie.ph > suivie.id_bassin_poisson.id_lot_poisson.id_poisson.ph_max or suivie.oxygene < suivie.id_bassin_poisson.id_lot_poisson.id_poisson.oxy_min %}statut-alerte{% else %}statut-normal{% endif %}">
+                        {% if suivie.temp < suivie.id_bassin_poisson.id_lot_poisson.id_poisson.temp_min or suivie.temp > suivie.id_bassin_poisson.id_lot_poisson.id_poisson.temp_max or suivie.ph < suivie.id_bassin_poisson.id_lot_poisson.id_poisson.ph_min or suivie.ph > suivie.id_bassin_poisson.id_lot_poisson.id_poisson.ph_max or suivie.oxygene < suivie.id_bassin_poisson.id_lot_poisson.id_poisson.oxy_min %}
+                            🔴 Alerte
+                        {% else %}
+                            🟢 Normal
+                        {% endif %}
+                    </span>
+                </div>
+                
+                <div class="row">
+                    <div class="col-4 text-center">
+                        <div class="parametre-value {% if suivie.temp < suivie.id_bassin_poisson.id_lot_poisson.id_poisson.temp_min or suivie.temp > suivie.id_bassin_poisson.id_lot_poisson.id_poisson.temp_max %}text-danger{% endif %}">
+                            {{ suivie.temp }}°C
+                        </div>
+                        <div class="parametre-label">Température</div>
+                    </div>
+                    <div class="col-4 text-center">
+                        <div class="parametre-value {% if suivie.ph < suivie.id_bassin_poisson.id_lot_poisson.id_poisson.ph_min or suivie.ph > suivie.id_bassin_poisson.id_lot_poisson.id_poisson.ph_max %}text-danger{% endif %}">
+                            {{ suivie.ph }}
+                        </div>
+                        <div class="parametre-label">pH</div>
+                    </div>
+                    <div class="col-4 text-center">
+                        <div class="parametre-value {% if suivie.oxygene < suivie.id_bassin_poisson.id_lot_poisson.id_poisson.oxy_min %}text-danger{% endif %}">
+                            {{ suivie.oxygene }}
+                        </div>
+                        <div class="parametre-label">O₂ mg/L</div>
+                    </div>
+                </div>
+                
+                <div class="row mt-3">
+                    <div class="col-4">
+                        <small class="text-muted">Poids estimé:</small>
+                        <div class="font-weight-bold">{{ suivie.poids_unitaire_estime|floatformat:2 }}g</div>
+                    </div>
+                    <div class="col-4">
+                        <small class="text-muted">Poids réel:</small>
+                        <div class="font-weight-bold">{{ suivie.poids_unitaire_reel|floatformat:2|default:"--" }}g</div>
+                    </div>
+                    <div class="col-4">
+                        <small class="text-muted">Morts:</small>
+                        <div class="font-weight-bold {% if suivie.nombre_mort > 0 %}text-danger{% endif %}">{{ suivie.nombre_mort|floatformat:0 }}</div>
+                    </div>
+                </div>
+                <div class="row mt-2">
+                    <div class="col-6">
+                        <small class="text-muted">Quantité actuelle:</small>
+                        <div class="font-weight-bold">{{ suivie.id_bassin_poisson.id_lot_poisson.quantite_actuelle }}</div>
+                    </div>
+                    <div class="col-6">
+                        <small class="text-muted">Taux mortalité:</small>
+                        <div class="font-weight-bold {% if suivie.calculer_taux_mortalite > 10 %}text-danger{% elif suivie.calculer_taux_mortalite > 5 %}text-warning{% else %}text-success{% endif %}">
+                            {{ suivie.calculer_taux_mortalite|floatformat:1 }}%
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-3 pt-3 border-top">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <small class="text-muted">
+                            <i class="fas fa-calendar mr-1"></i>
+                            {{ suivie.date|date:"d/m/Y" }}
+                        </small>
+                        <div>
+                            <a href="{% url 'suiviebassin_update' suivie.id %}" class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                            <a href="{% url 'suiviebassin_delete' suivie.id %}" class="btn btn-sm btn-outline-danger ml-1">
+                                <i class="fas fa-trash"></i>
+                            </a>
+                        </div>
+                    </div>
+                    {% if suivie.id_employe %}
+                    <small class="text-muted">
+                        <i class="fas fa-user mr-1"></i>
+                        {{ suivie.id_employe.nom }}
+                    </small>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12 text-center">
+            <div class="alert alert-info">
+                <i class="fas fa-info-circle fa-3x mb-3"></i>
+                <h5>Aucune mesure trouvée</h5>
+                <p>Aucune mesure ne correspond aux critères de recherche.</p>
+                <a href="{% url 'suiviebassin_create' %}" class="btn btn-primary">
+                    <i class="fas fa-plus"></i> Créer une mesure
+                </a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if suivies.has_other_pages %}
+    <nav aria-label="Page navigation" class="mt-4">
+        <ul class="pagination justify-content-center">
+            {% if suivies.has_previous %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ suivies.previous_page_number }}&{{ request.GET.urlencode }}">Précédent</a>
+            </li>
+            {% endif %}
+            
+            {% for num in suivies.paginator.page_range %}
+            <li class="page-item {% if suivies.number == num %}active{% endif %}">
+                <a class="page-link" href="?page={{ num }}&{{ request.GET.urlencode }}">{{ num }}</a>
+            </li>
+            {% endfor %}
+            
+            {% if suivies.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="?page={{ suivies.next_page_number }}&{{ request.GET.urlencode }}">Suivant</a>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function exportPDF() {
+    // Fonction pour exporter en PDF (à implémenter)
+    alert('Export PDF - Fonctionnalité à implémenter');
+}
+
+// Actualisation automatique des filtres
+document.addEventListener('DOMContentLoaded', function() {
+    const periodeSelect = document.getElementById('periode');
+    const dateInputs = document.getElementById('date-inputs');
+    
+    if (periodeSelect && dateInputs) {
+        periodeSelect.addEventListener('change', function() {
+            if (this.value === 'personnalise') {
+                dateInputs.style.display = 'block';
+            } else {
+                dateInputs.style.display = 'none';
+            }
+        });
+    }
+});
+</script>
+{% endblock %} 

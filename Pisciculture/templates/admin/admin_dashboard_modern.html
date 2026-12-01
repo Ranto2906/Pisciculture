@@ -1,0 +1,990 @@
+{% extends 'base_modern.html' %}
+{% load static %}
+
+{% block title %}Dashboard Administrateur - Gestion Pisciculture{% endblock %}
+
+{% block page_title %}Dashboard Administrateur{% endblock %}
+
+{% block content %}
+<div class="dashboard-wrapper">
+    <!-- Header Professionnel -->
+    <div class="dashboard-header">
+<div class="container-fluid">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h1 class="dashboard-title">
+                        <i class="fas fa-tachometer-alt me-3"></i>
+                        Dashboard Administrateur
+                    </h1>
+                    <p class="dashboard-subtitle">Vue d'ensemble de votre exploitation piscicole</p>
+                </div>
+                <div class="col-md-4 text-end">
+                    <div class="date-display">
+                        <i class="fas fa-calendar-alt me-2"></i>
+                        <span id="current-date"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filtres Modernes -->
+    <div class="container-fluid mb-4">
+        <div class="filter-section">
+            <div class="filter-card">
+                <div class="filter-header">
+                    <h5><i class="fas fa-sliders-h me-2"></i>Filtres de Période</h5>
+                </div>
+                <div class="filter-body">
+                    <div class="row g-3">
+                        <div class="col-lg-3 col-md-6">
+                            <div class="form-group">
+                                <label for="date_debut" class="form-label">Date de début</label>
+                                <input type="date" class="form-control modern-input" id="date_debut" name="date_debut">
+                            </div>
+                        </div>
+                        <div class="col-lg-3 col-md-6">
+                            <div class="form-group">
+                                <label for="date_fin" class="form-label">Date de fin</label>
+                                <input type="date" class="form-control modern-input" id="date_fin" name="date_fin">
+                            </div>
+                        </div>
+                        <div class="col-lg-3 col-md-6">
+                            <div class="form-group">
+                                <label for="periode_rapide" class="form-label">Période rapide</label>
+                                <select class="form-control modern-input" id="periode_rapide">
+                                    <option value="">Sélectionner...</option>
+                                    <option value="7">7 derniers jours</option>
+                                    <option value="30">30 derniers jours</option>
+                                    <option value="90">3 derniers mois</option>
+                                    <option value="365">Cette année</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-lg-3 col-md-6 d-flex align-items-end">
+                            <div class="filter-buttons">
+                                <button type="button" class="btn btn-primary modern-btn" onclick="appliquerFiltres()">
+                                    <i class="fas fa-search me-2"></i>Appliquer
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary modern-btn" onclick="reinitialiserFiltres()">
+                                    <i class="fas fa-undo me-2"></i>Réinitialiser
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+        <!-- Statistiques Principales -->
+    <div class="container-fluid mb-4">
+        <div class="row">
+            <div class="col-md-4">
+                <div class="kpi-card">
+                    <div class="kpi-header">
+                        <h5><i class="fas fa-water me-2"></i>Statistiques des Bassins</h5>
+                    </div>
+                    <div class="kpi-body">
+                        <div class="kpi-grid">
+                            <div class="kpi-item">
+                                <div class="kpi-value text-primary">{{ total_bassins }}</div>
+                                <div class="kpi-label">Bassins totaux</div>
+                            </div>
+                            <div class="kpi-item">
+                                <div class="kpi-value text-success">{{ bassins_occupes }}</div>
+                                <div class="kpi-label">Bassins occupés</div>
+                            </div>
+                            <div class="kpi-item">
+                                <div class="kpi-value text-danger">{{ taux_mortalite|floatformat:1 }}%</div>
+                                <div class="kpi-label">Taux mortalité</div>
+                            </div>
+                            <div class="kpi-item">
+                                <div class="kpi-value text-secondary">{{ total_morts }}</div>
+                                <div class="kpi-label">Total morts</div>
+                            </div>
+                </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="kpi-card">
+                    <div class="kpi-header">
+                        <h5><i class="fas fa-coins me-2"></i>Statistiques Financières</h5>
+                    </div>
+                    <div class="kpi-body">
+                        <div class="kpi-grid">
+                            <div class="kpi-item">
+                                <div class="kpi-value text-success" id="total_ventes_display">{{ total_ventes|floatformat:0 }}€</div>
+                                <div class="kpi-label">Total Ventes</div>
+                            </div>
+                            <div class="kpi-item">
+                                <div class="kpi-value text-danger" id="total_depenses_display">{{ total_depenses|floatformat:0 }}€</div>
+                                <div class="kpi-label">Total Dépenses</div>
+                            </div>
+                            <div class="kpi-item">
+                                <div class="kpi-value text-primary" id="ca_annee_display">{{ ca_annee|floatformat:0 }}€</div>
+                                <div class="kpi-label">CA Annuel</div>
+                            </div>
+                            <div class="kpi-item">
+                                <div class="kpi-value text-info" id="total_gains_display">{{ total_gains|floatformat:0 }}€</div>
+                                <div class="kpi-label">Total Gains</div>
+        </div>
+                </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="kpi-card">
+                    <div class="kpi-header">
+                        <h5><i class="fas fa-chart-line me-2"></i>Indicateurs de Croissance</h5>
+                    </div>
+                    <div class="kpi-body">
+                        <div class="kpi-grid">
+                            <div class="kpi-item">
+                                <div class="kpi-value text-success">{{ benefice_mois|floatformat:0 }}€</div>
+                                <div class="kpi-label">Bénéfice ce mois</div>
+                            </div>
+                            <div class="kpi-item">
+                                <div class="kpi-value text-warning">{{ marge_beneficiaire|floatformat:1 }}%</div>
+                                <div class="kpi-label">Marge bénéficiaire</div>
+                            </div>
+                            <div class="kpi-item">
+                                <div class="kpi-value text-info">{{ stock_aliments_disponible|floatformat:0 }}kg</div>
+                                <div class="kpi-label">Stock aliments</div>
+                            </div>
+                            <div class="kpi-item">
+                                <div class="kpi-value text-warning">{{ total_employes }}</div>
+                                <div class="kpi-label">Employés</div>
+        </div>
+                </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    
+
+        <!-- Graphiques et Analyses -->
+    <div class="container-fluid mb-4">
+        <div class="row">
+            <div class="col-md-6">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h5><i class="fas fa-chart-line me-2"></i>Évolution des ventes</h5>
+                        <div class="d-flex align-items-center mt-2">
+                            <span class="me-3" style="color:#3498db;"><i class="fas fa-circle"></i> Ventes</span>
+                            <span style="color:#27ae60;"><i class="fas fa-circle"></i> Bénéfices</span>
+                            <span id="evolution_ventes_percent" class="ms-auto text-success fw-bold"></span>
+                        </div>
+                    </div>
+                    <div class="chart-body" id="evolution-ventes-bars">
+                        <!-- Les barres seront générées par JS -->
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h5><i class="fas fa-chart-line me-2"></i>Croissance Poisson vs Alimentation (12 mois)</h5>
+                    </div>
+                    <div class="chart-body">
+                        <canvas id="croissanceChart"></canvas>
+                    </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    <!-- Inventaire et Dépenses -->
+    <div class="container-fluid mb-4">
+        <div class="row">
+            <div class="col-md-6">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h5><i class="fas fa-fish me-2"></i>Inventaire par Espèce</h5>
+                </div>
+                    <div class="chart-body">
+                        <canvas id="inventaireChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="expenses-card">
+                    <div class="expenses-header">
+                        <h5><i class="fas fa-chart-pie me-2"></i>Répartition des Dépenses</h5>
+                    </div>
+                    <div class="expenses-body">
+                        <div class="expenses-list">
+                            {% for categorie, montant in depenses_par_categorie.items %}
+                                <div class="expense-item">
+                                    <span class="expense-category">{{ categorie }}</span>
+                                    <span class="expense-amount">{{ montant|floatformat:0 }}€</span>
+        </div>
+                            {% empty %}
+                                <p class="no-expenses">Aucune dépense enregistrée ce mois</p>
+                            {% endfor %}
+                </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Activités Récentes -->
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-6">
+                <div class="activity-card">
+                    <div class="activity-header">
+                        <h5><i class="fas fa-clock me-2"></i>Activités Récentes</h5>
+                    </div>
+                    <div class="activity-body">
+                        <div class="activity-list">
+                            {% for vente in dernieres_ventes %}
+                                <div class="activity-item">
+                                    <div class="activity-time">{{ vente.date_vente|date:"d/m" }}</div>
+                                    <div class="activity-content">
+                                        <div class="activity-title">Vente {{ vente.client_nom }}</div>
+                                        <div class="activity-details">{{ vente.prix_total }}€ - {{ vente.poids_total_vendu }}g</div>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                            {% for mesure in dernieres_mesures %}
+                                <div class="activity-item">
+                                    <div class="activity-time">{{ mesure.date|date:"d/m" }}</div>
+                                    <div class="activity-content">
+                                        <div class="activity-title">Mesure Bassin {{ mesure.id_bassin_poisson.id_bassin.id }}</div>
+                                        <div class="activity-details">{{ mesure.id_bassin_poisson.id_lot_poisson.id_poisson.nom_commun }}</div>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                            {% for achat in derniers_achats_aliments %}
+                                <div class="activity-item">
+                                    <div class="activity-time">{{ achat.date|date:"d/m" }}</div>
+                                    <div class="activity-content">
+                                        <div class="activity-title text-success">Achat {{ achat.aliment.libelle }}</div>
+                                        <div class="activity-details">{{ achat.quantite_aliment }}kg - {{ achat.prix_total }}€</div>
+                </div>
+                        </div>
+                            {% endfor %}
+                            {% for sortie in dernieres_sorties_aliments %}
+                                <div class="activity-item">
+                                    <div class="activity-time">{{ sortie.date|date:"d/m" }}</div>
+                                    <div class="activity-content">
+                                        <div class="activity-title text-warning">Sortie {{ sortie.aliment.libelle }}</div>
+                                        <div class="activity-details">{{ sortie.quantite_aliment }}kg</div>
+                        </div>
+                        </div>
+                            {% endfor %}
+                            {% if not dernieres_ventes and not dernieres_mesures and not derniers_achats_aliments and not dernieres_sorties_aliments %}
+                                <p class="no-activities">Aucune activité récente</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+/* Variables CSS */
+:root {
+    --primary-color: #2c3e50;
+    --secondary-color: #34495e;
+    --accent-color: #3498db;
+    --success-color: #27ae60;
+    --warning-color: #f39c12;
+    --danger-color: #e74c3c;
+    --info-color: #17a2b8;
+    --light-bg: #f8f9fa;
+    --card-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    --border-radius: 12px;
+    --transition: all 0.3s ease;
+}
+
+/* Dashboard Wrapper */
+.dashboard-wrapper {
+    background: #f8f9fa;
+    min-height: 100vh;
+    padding: 20px 0;
+}
+
+/* Header */
+.dashboard-header {
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(10px);
+    border-radius: var(--border-radius);
+    padding: 30px;
+    margin-bottom: 30px;
+    box-shadow: var(--card-shadow);
+}
+
+.dashboard-title {
+    color: var(--primary-color);
+        font-size: 2.5rem;
+    font-weight: 700;
+    margin: 0;
+}
+
+.dashboard-subtitle {
+    color: var(--secondary-color);
+    font-size: 1.1rem;
+    margin: 10px 0 0 0;
+    opacity: 0.8;
+    }
+    
+.date-display {
+    background: var(--accent-color);
+    color: white;
+    padding: 12px 20px;
+    border-radius: var(--border-radius);
+    font-weight: 600;
+    display: inline-block;
+}
+
+/* Filter Section */
+.filter-section {
+    margin-bottom: 30px;
+}
+
+.filter-card {
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(10px);
+    border-radius: var(--border-radius);
+    box-shadow: var(--card-shadow);
+    overflow: hidden;
+}
+
+.filter-header {
+    background: var(--primary-color);
+    color: white;
+    padding: 20px 25px;
+    font-weight: 600;
+}
+
+.filter-body {
+    padding: 25px;
+}
+
+.modern-input {
+    border: 2px solid #e9ecef;
+    border-radius: 8px;
+    padding: 12px 15px;
+    transition: var(--transition);
+}
+
+.modern-input:focus {
+    border-color: var(--accent-color);
+    box-shadow: 0 0 0 0.2rem rgba(52, 152, 219, 0.25);
+}
+
+.modern-btn {
+    padding: 12px 24px;
+    border-radius: 8px;
+    font-weight: 600;
+    transition: var(--transition);
+}
+
+.modern-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+}
+
+/* KPI Cards */
+.kpi-card {
+    background: white;
+    border-radius: var(--border-radius);
+    box-shadow: var(--card-shadow);
+    margin-bottom: 20px;
+    overflow: hidden;
+    transition: var(--transition);
+    border: 1px solid #e9ecef;
+}
+
+.kpi-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+}
+
+.kpi-header {
+    background: var(--primary-color);
+    color: white;
+    padding: 18px 25px;
+    font-weight: 600;
+}
+
+.kpi-body {
+    padding: 20px;
+}
+
+.kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
+}
+
+.kpi-item {
+    text-align: center;
+    padding: 15px;
+    background: var(--light-bg);
+    border-radius: 8px;
+    transition: var(--transition);
+}
+
+.kpi-item:hover {
+    transform: scale(1.02);
+    background: white;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.kpi-value {
+    font-size: 1.8rem;
+    font-weight: 700;
+    margin-bottom: 6px;
+}
+
+.kpi-label {
+    font-size: 0.85rem;
+    color: var(--secondary-color);
+    font-weight: 500;
+}
+
+/* Performance Cards */
+.performance-card {
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(10px);
+    border-radius: var(--border-radius);
+    box-shadow: var(--card-shadow);
+    margin-bottom: 20px;
+    overflow: hidden;
+}
+
+.performance-header {
+    background: var(--success-color);
+    color: white;
+    padding: 20px 25px;
+    font-weight: 600;
+}
+
+.performance-body {
+    padding: 25px;
+}
+
+.performance-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+}
+
+.performance-item {
+    text-align: center;
+    padding: 20px;
+    background: var(--light-bg);
+    border-radius: 10px;
+    transition: var(--transition);
+}
+
+.performance-item:hover {
+    transform: scale(1.05);
+    background: white;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.performance-value {
+    font-size: 1.8rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+}
+
+.performance-label {
+    font-size: 0.9rem;
+    color: var(--secondary-color);
+    font-weight: 500;
+}
+
+/* Expenses Card */
+.expenses-card {
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(10px);
+    border-radius: var(--border-radius);
+    box-shadow: var(--card-shadow);
+    margin-bottom: 20px;
+    overflow: hidden;
+}
+
+.expenses-header {
+    background: var(--warning-color);
+    color: white;
+    padding: 20px 25px;
+    font-weight: 600;
+}
+
+.expenses-body {
+    padding: 25px;
+}
+
+.expenses-list {
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.expense-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px 0;
+    border-bottom: 1px solid #e9ecef;
+    transition: var(--transition);
+    }
+    
+.expense-item:last-child {
+    border-bottom: none;
+}
+
+.expense-item:hover {
+    background: var(--light-bg);
+    border-radius: 8px;
+    padding-left: 10px;
+    padding-right: 10px;
+}
+
+.expense-category {
+    font-weight: 600;
+    color: var(--primary-color);
+}
+
+.expense-amount {
+    font-weight: 700;
+    color: var(--danger-color);
+    font-size: 1.1rem;
+}
+
+.no-expenses {
+    text-align: center;
+    color: var(--secondary-color);
+    font-style: italic;
+}
+
+/* Chart Cards */
+.chart-card {
+    background: white;
+    border-radius: var(--border-radius);
+    box-shadow: var(--card-shadow);
+    margin-bottom: 20px;
+    overflow: hidden;
+    transition: var(--transition);
+    border: 1px solid #e9ecef;
+}
+
+.chart-card:hover {
+        transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+}
+
+.chart-header {
+    background: var(--info-color);
+    color: white;
+    padding: 18px 25px;
+    font-weight: 600;
+}
+
+.chart-body {
+    padding: 20px;
+    min-height: 280px;
+}
+
+/* Activity Card */
+.activity-card {
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(10px);
+    border-radius: var(--border-radius);
+    box-shadow: var(--card-shadow);
+    margin-bottom: 20px;
+    overflow: hidden;
+}
+
+.activity-header {
+    background: var(--accent-color);
+    color: white;
+    padding: 20px 25px;
+    font-weight: 600;
+}
+
+.activity-body {
+    padding: 25px;
+}
+
+.activity-list {
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.activity-item {
+    display: flex;
+    align-items: flex-start;
+    padding: 15px 0;
+    border-bottom: 1px solid #e9ecef;
+    transition: var(--transition);
+}
+
+.activity-item:last-child {
+    border-bottom: none;
+}
+
+.activity-item:hover {
+    background: var(--light-bg);
+    border-radius: 8px;
+    padding-left: 10px;
+    padding-right: 10px;
+}
+
+.activity-time {
+    background: var(--accent-color);
+    color: white;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    margin-right: 15px;
+    min-width: 60px;
+    text-align: center;
+}
+
+.activity-content {
+    flex: 1;
+}
+
+.activity-title {
+    font-weight: 600;
+    color: var(--primary-color);
+    margin-bottom: 4px;
+}
+
+.activity-details {
+    font-size: 0.9rem;
+    color: var(--secondary-color);
+}
+
+.no-activities {
+    text-align: center;
+    color: var(--secondary-color);
+    font-style: italic;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .dashboard-title {
+        font-size: 2rem;
+    }
+    
+    .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .performance-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .filter-buttons {
+        flex-direction: column;
+        gap: 10px;
+    }
+    
+    .modern-btn {
+        width: 100%;
+    }
+}
+
+/* Loading Animation */
+.loading-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.7);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+    backdrop-filter: blur(5px);
+}
+
+.spinner-border {
+    width: 3rem;
+    height: 3rem;
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Afficher la date actuelle
+    const currentDate = new Date().toLocaleDateString('fr-FR', {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+    });
+    document.getElementById('current-date').textContent = currentDate;
+    
+    // Générer les barres ventes/bénéfices dynamiques
+    function renderVentesBeneficesBars(data) {
+        const container = document.getElementById('evolution-ventes-bars');
+        container.innerHTML = '';
+        if (!data || data.length === 0) {
+            container.innerHTML = '<p class="text-muted">Aucune donnée disponible</p>';
+            return;
+        }
+        // Trouver le max pour l'échelle
+        const maxVente = Math.max(...data.map(item => item.ventes));
+        const maxBenef = Math.max(...data.map(item => item.benefices));
+        const maxValue = Math.max(maxVente, maxBenef, 1);
+        data.forEach(item => {
+            const ventesPct = (item.ventes / maxValue) * 100;
+            const benefPct = (item.benefices / maxValue) * 100;
+            const row = document.createElement('div');
+            row.className = 'd-flex align-items-center mb-2';
+            row.innerHTML = `
+                <div style="width:50px;">${item.mois}</div>
+                <div class="flex-grow-1 d-flex align-items-center">
+                    <div style="height:18px;width:${ventesPct}%;background:#3498db;border-radius:6px 0 0 6px;"></div>
+                    <div style="height:18px;width:${benefPct}%;background:#27ae60;border-radius:0 6px 6px 0;margin-left:2px;"></div>
+                </div>
+                <div class="ms-3 text-end" style="min-width:90px;font-weight:700;">${item.ventes.toLocaleString()} Ar<br><span style='font-weight:400;font-size:0.95em;'>${item.benefices.toLocaleString()} Ar</span></div>
+            `;
+            container.appendChild(row);
+        });
+        // Calcul de la variation en % (dernier mois vs avant-dernier)
+        if (data.length > 1) {
+            const last = data[data.length-1].ventes;
+            const prev = data[data.length-2].ventes;
+            const percent = prev ? (((last - prev) / prev) * 100).toFixed(1) : 0;
+            const el = document.getElementById('evolution_ventes_percent');
+            el.innerHTML = (percent >= 0 ? '<i class="fas fa-arrow-up"></i> ' : '<i class="fas fa-arrow-down"></i> ') + Math.abs(percent) + '%';
+            el.className = percent >= 0 ? 'ms-auto text-success fw-bold' : 'ms-auto text-danger fw-bold';
+        }
+    }
+    // Initial rendering
+    renderVentesBeneficesBars({{ evolution_ventes|safe }});
+    
+    // Graphique de l'inventaire
+    const inventaireData = {{ inventaire_especes|safe }};
+    const ctxInventaire = document.getElementById('inventaireChart').getContext('2d');
+    new Chart(ctxInventaire, {
+        type: 'doughnut',
+        data: {
+            labels: Object.keys(inventaireData),
+            datasets: [{
+                data: Object.values(inventaireData),
+                backgroundColor: [
+                    '#e74c3c',
+                    '#3498db',
+                    '#9b59b6',
+                    '#f39c12',
+                    '#1abc9c'
+                ]
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        padding: 20,
+                        usePointStyle: true
+                    }
+                }
+            }
+        }
+    });
+    
+    // Graphique de croissance (poisson vs alimentation)
+    const croissanceData = {{ donnees_croissance_12m|safe }};
+    const ctxCroissance = document.getElementById('croissanceChart').getContext('2d');
+    new Chart(ctxCroissance, {
+        type: 'line',
+        data: {
+            labels: croissanceData.map(item => item.mois),
+            datasets: [
+                {
+                    label: 'Production Poissons (kg)',
+                    data: croissanceData.map(item => item.poissons),
+                    borderColor: '#3498db',
+                    backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                    borderWidth: 3,
+                    fill: false,
+                    tension: 0.4,
+                    pointRadius: 5,
+                    pointHoverRadius: 8
+                },
+                {
+                    label: 'Consommation Aliments (kg)',
+                    data: croissanceData.map(item => item.alimentation),
+                    borderColor: '#f39c12',
+                    backgroundColor: 'rgba(243, 156, 18, 0.1)',
+                    borderWidth: 3,
+                    fill: false,
+                    tension: 0.4,
+                    pointRadius: 5,
+                    pointHoverRadius: 8
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'bottom',
+                    labels: {
+                        padding: 15,
+                        usePointStyle: true
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    grid: {
+                        color: 'rgba(0,0,0,0.1)'
+                    }
+                },
+                x: {
+                    grid: {
+                        display: false
+                    }
+                }
+            }
+        }
+    });
+    
+    // Initialiser les filtres
+    initialiserFiltres();
+});
+
+// Fonction pour appliquer les filtres
+function appliquerFiltres() {
+    const dateDebut = document.getElementById('date_debut').value;
+    const dateFin = document.getElementById('date_fin').value;
+    
+    if (!dateDebut || !dateFin) {
+        alert('Veuillez sélectionner une date de début et une date de fin');
+        return;
+    }
+    
+    // Afficher un indicateur de chargement
+    afficherChargement();
+    
+    // Appeler l'API pour récupérer les données filtrées
+    fetch(`/administrateur/dashboard/api/filtres/?date_debut=${dateDebut}&date_fin=${dateFin}`)
+        .then(response => response.json())
+        .then(data => {
+            // Mettre à jour les statistiques financières
+            document.getElementById('total_ventes_display').textContent = data.total_ventes + '€';
+            document.getElementById('total_depenses_display').textContent = data.total_depenses + '€';
+            document.getElementById('ca_annee_display').textContent = data.ca_annee + '€';
+            document.getElementById('total_gains_display').textContent = data.total_gains + '€';
+            
+            // Mettre à jour les indicateurs de performance
+            const beneficeElement = document.getElementById('benefice_performance');
+            if (beneficeElement) {
+                beneficeElement.textContent = data.benefice + '€';
+            }
+            
+            const margeElement = document.getElementById('marge_performance');
+            if (margeElement) {
+                margeElement.textContent = data.marge_beneficiaire.toFixed(1) + '%';
+            }
+            
+            // Mettre à jour la répartition des dépenses
+            mettreAJourRepartitionDepenses(data.depenses_par_categorie);
+            
+            // Masquer l'indicateur de chargement
+            masquerChargement();
+        })
+        .catch(error => {
+            console.error('Erreur:', error);
+            masquerChargement();
+            alert('Erreur lors du filtrage des données');
+        });
+}
+
+// Fonction pour mettre à jour la répartition des dépenses
+function mettreAJourRepartitionDepenses(depensesParCategorie) {
+    const depensesList = document.querySelector('.expenses-list');
+    if (!depensesList) return;
+    
+    // Vider la liste actuelle
+    depensesList.innerHTML = '';
+    
+    // Ajouter les nouvelles données
+    if (Object.keys(depensesParCategorie).length === 0) {
+        depensesList.innerHTML = '<p class="no-expenses">Aucune dépense enregistrée pour cette période</p>';
+    } else {
+        for (const [categorie, montant] of Object.entries(depensesParCategorie)) {
+            const depenseItem = document.createElement('div');
+            depenseItem.className = 'expense-item';
+            depenseItem.innerHTML = `
+                <span class="expense-category">${categorie}</span>
+                <span class="expense-amount">${montant.toFixed(0)}€</span>
+            `;
+            depensesList.appendChild(depenseItem);
+        }
+    }
+}
+
+// Fonction pour réinitialiser les filtres
+function reinitialiserFiltres() {
+    document.getElementById('date_debut').value = '';
+    document.getElementById('date_fin').value = '';
+    document.getElementById('periode_rapide').value = '';
+    
+    // Recharger la page pour afficher toutes les données
+    window.location.reload();
+}
+
+// Fonction pour initialiser les filtres
+function initialiserFiltres() {
+    const periodeRapide = document.getElementById('periode_rapide');
+    
+    periodeRapide.addEventListener('change', function() {
+        const jours = parseInt(this.value);
+        if (jours) {
+            const dateFin = new Date();
+            const dateDebut = new Date();
+            dateDebut.setDate(dateDebut.getDate() - jours);
+            
+            document.getElementById('date_debut').value = dateDebut.toISOString().split('T')[0];
+            document.getElementById('date_fin').value = dateFin.toISOString().split('T')[0];
+        }
+    });
+}
+
+// Fonction pour afficher l'indicateur de chargement
+function afficherChargement() {
+    const overlay = document.createElement('div');
+    overlay.id = 'loading-overlay';
+    overlay.innerHTML = '<div class="spinner-border text-light" role="status"><span class="visually-hidden">Chargement...</span></div>';
+    document.body.appendChild(overlay);
+}
+
+// Fonction pour masquer l'indicateur de chargement
+function masquerChargement() {
+    const overlay = document.getElementById('loading-overlay');
+    if (overlay) {
+        overlay.remove();
+    }
+}
+</script>
+{% endblock %} 

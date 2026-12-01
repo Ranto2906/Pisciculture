@@ -1,0 +1,246 @@
+{% extends 'base_modern.html' %}
+{% load static %}
+
+{% block title %}Suggestions de Nourriture - Gestion Pisciculture{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1 class="mb-0">
+            <i class="fas fa-utensils me-2"></i>Suggestions de Nourriture
+        </h1>
+        <p class="text-muted mb-0">Recommandations intelligentes pour l'alimentation de vos poissons</p>
+    </div>
+</div>
+
+<!-- Statistiques générales -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="fas fa-fish"></i>
+            </div>
+            <div class="stat-value">{{ total_bassins }}</div>
+            <div class="stat-label">Bassins Actifs</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="fas fa-exclamation-triangle"></i>
+            </div>
+            <div class="stat-value">{{ bassins_avec_alertes }}</div>
+            <div class="stat-label">Bassins avec Alertes</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="fas fa-check-circle"></i>
+            </div>
+            <div class="stat-value">{{ total_bassins|add:"-"|add:bassins_sans_aliments }}</div>
+            <div class="stat-label">Bassins avec Aliments</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="stat-card">
+            <div class="stat-icon">
+                <i class="fas fa-clock"></i>
+            </div>
+            <div class="stat-value">{{ suggestions|length }}</div>
+            <div class="stat-label">Suggestions Générées</div>
+        </div>
+    </div>
+</div>
+
+<!-- Alertes critiques -->
+{% if alertes_critiques %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="alert alert-danger">
+            <h5><i class="fas fa-exclamation-triangle me-2"></i>Alertes Critiques</h5>
+            <div class="row">
+                {% for alerte in alertes_critiques %}
+                <div class="col-md-6 mb-2">
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-water me-2"></i>
+                        <div>
+                            <strong>Bassin {{ alerte.bassin_id }}</strong><br>
+                            <small>{{ alerte.message }}</small>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Suggestions par bassin -->
+<div class="row">
+    {% for suggestion in suggestions %}
+    <div class="col-lg-6 col-xl-4 mb-4">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">
+                    <i class="fas fa-water me-2"></i>Bassin {{ suggestion.bassin_info.bassin_id }}
+                </h5>
+                <span class="badge badge-{{ suggestion.etat_bassin.sante_generale|yesno:'success,warning,danger' }}">
+                    {{ suggestion.etat_bassin.sante_generale|title }}
+                </span>
+            </div>
+            <div class="card-body">
+                <!-- Informations du bassin -->
+                <div class="mb-3">
+                    <h6>{{ suggestion.bassin_info.poisson }}</h6>
+                    <p class="text-muted mb-2">
+                        <i class="fas fa-fish me-1"></i>{{ suggestion.bassin_info.quantite_actuelle }} poissons
+                        <br>
+                        <i class="fas fa-calendar me-1"></i>{{ suggestion.bassin_info.age_jours }} jours
+                    </p>
+                </div>
+
+                <!-- État du bassin -->
+                <div class="mb-3">
+                    <h6><i class="fas fa-thermometer-half me-1"></i>État du Bassin</h6>
+                    <div class="row text-center">
+                        <div class="col-4">
+                            <small class="text-muted">Température</small><br>
+                            <strong>{{ suggestion.etat_bassin.temperature_moyenne }}°C</strong>
+                        </div>
+                        <div class="col-4">
+                            <small class="text-muted">pH</small><br>
+                            <strong>{{ suggestion.etat_bassin.ph_moyen }}</strong>
+                        </div>
+                        <div class="col-4">
+                            <small class="text-muted">O₂</small><br>
+                            <strong>{{ suggestion.etat_bassin.oxygene_moyen }} mg/L</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Besoins alimentaires -->
+                <div class="mb-3">
+                    <h6><i class="fas fa-calculator me-1"></i>Besoins Quotidiens</h6>
+                    <div class="alert alert-info">
+                        <strong>{{ suggestion.besoins_alimentaires.besoin_quotidien_kg }} kg</strong> par jour
+                        <br>
+                        <small>{{ suggestion.besoins_alimentaires.frequence_alimentation }} repas/jour</small>
+                    </div>
+                </div>
+
+                <!-- Recommandations -->
+                {% if suggestion.recommandations %}
+                <div class="mb-3">
+                    <h6><i class="fas fa-lightbulb me-1"></i>Recommandations</h6>
+                    {% for rec in suggestion.recommandations|slice:":3" %}
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span>{{ rec.aliment_nom }}</span>
+                        <span class="badge badge-primary">{{ rec.quantite_kg }} kg</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle me-1"></i>
+                    Aucun aliment compatible en stock
+                </div>
+                {% endif %}
+
+                <!-- Alertes -->
+                {% if suggestion.alertes %}
+                <div class="mb-3">
+                    <h6><i class="fas fa-exclamation-circle me-1"></i>Alertes</h6>
+                    {% for alerte in suggestion.alertes %}
+                    <div class="alert alert-{{ alerte.niveau|yesno:'danger,warning' }} py-1 mb-1">
+                        <small>{{ alerte.message }}</small>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+            <div class="card-footer">
+                <div class="d-flex justify-content-between">
+                    <a href="{% url 'suggestion_nourriture_bassin' suggestion.bassin_info.id %}" 
+                       class="btn btn-sm btn-primary">
+                        <i class="fas fa-eye me-1"></i>Détails
+                    </a>
+                    <a href="{% url 'sortiealiment_create' %}?bassin={{ suggestion.bassin_info.id }}" 
+                       class="btn btn-sm btn-success">
+                        <i class="fas fa-plus me-1"></i>Demander Aliments
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="alert alert-info text-center">
+            <i class="fas fa-info-circle fa-2x mb-3"></i>
+            <h5>Aucun bassin actif trouvé</h5>
+            <p>Les suggestions de nourriture apparaîtront ici une fois que vous aurez des bassins avec des poissons.</p>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Actions rapides -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-bolt me-2"></i>Actions Rapides
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <a href="{% url 'suggestion_nourriture_rapide' %}" class="btn btn-primary w-100">
+                            <i class="fas fa-magic me-2"></i>Suggestion Rapide
+                        </a>
+                    </div>
+                    <div class="col-md-4">
+                        <a href="{% url 'sortiealiment_create' %}" class="btn btn-success w-100">
+                            <i class="fas fa-plus me-2"></i>Demander Aliments
+                        </a>
+                    </div>
+                    <div class="col-md-4">
+                        <a href="{% url 'aliment_list' %}" class="btn btn-info w-100">
+                            <i class="fas fa-list me-2"></i>Gérer les Stocks
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Actualisation automatique des suggestions
+setInterval(function() {
+    fetch('{% url "suggestion_nourriture_tous_bassins_api" %}')
+        .then(response => response.json())
+        .then(data => {
+            if (data.suggestions) {
+                // Mettre à jour les alertes critiques
+                const alertesCritiques = data.suggestions.flatMap(s => 
+                    s.alertes.filter(a => a.niveau === 'critique')
+                );
+                
+                if (alertesCritiques.length > 0) {
+                    // Afficher une notification
+                    if (typeof PiscicultureApp !== 'undefined') {
+                        PiscicultureApp.showNotification(
+                            `${alertesCritiques.length} alerte(s) critique(s) détectée(s)`,
+                            'warning'
+                        );
+                    }
+                }
+            }
+        })
+        .catch(error => console.error('Erreur actualisation:', error));
+}, 300000); // Actualiser toutes les 5 minutes
+</script>
+{% endblock %} 

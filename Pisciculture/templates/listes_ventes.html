@@ -1,0 +1,387 @@
+```html
+{% extends 'base_modern.html' %}
+{% load static %}
+
+{% block title %}
+    Liste des Ventes - Gestion Pisciculture
+{% endblock %}
+
+{% block page_title %}
+    Liste des Ventes
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid vente-page">
+    <!-- Header Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-gradient-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h1 class="mb-2">
+                                <i class="fas fa-list me-3"></i>
+                                Liste des Ventes
+                            </h1>
+                            <p class="mb-0 opacity-75">
+                                Gérer les ventes enregistrées
+                            </p>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'vente' %}" class="btn btn-outline-light">
+                                <i class="fas fa-plus me-1"></i>Nouvelle Vente
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Messages -->
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                <i class="fas fa-check-circle me-2"></i>
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-md-4">
+            <div class="vente-stat-card">
+                <div class="vente-stat-icon bg-primary">
+                    <i class="fas fa-receipt"></i>
+                </div>
+                <div>
+                    <p class="vente-stat-label mb-1">Ventes enregistrées</p>
+                    <p class="vente-stat-value mb-0">{{ ventes|length }}</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-md-4">
+            <div class="vente-stat-card">
+                <div class="vente-stat-icon bg-success">
+                    <i class="fas fa-weight-hanging"></i>
+                </div>
+                <div>
+                    <p class="vente-stat-label mb-1">Poids vendu</p>
+                    <p class="vente-stat-value mb-0">{{ resume.poids_total|default_if_none:0|floatformat:2 }} kg</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-md-4">
+            <div class="vente-stat-card">
+                <div class="vente-stat-icon bg-info">
+                    <i class="fas fa-money-bill-wave"></i>
+                </div>
+                <div>
+                    <p class="vente-stat-label mb-1">Chiffre d'affaires</p>
+                    <p class="vente-stat-value mb-0">{{ resume.chiffre_affaires|default_if_none:0|floatformat:2 }} Ar</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Ventes Cards -->
+    <div class="row g-4">
+        {% for vente in ventes %}
+            <div class="col-md-6 col-xl-4">
+                <div class="card shadow-sm vente-card h-100">
+                    <div class="card-header bg-light vente-card-header">
+                        <div>
+                            <span class="badge bg-primary mb-2">Vente #{{ vente.id }}</span>
+                            <h3 class="vente-client mb-1">{{ vente.client_nom }}</h3>
+                            <small class="text-muted">{{ vente.date_vente|date:"d/m/Y" }}</small>
+                        </div>
+                        <span class="badge {% if vente.type_vente == 'stock' %}bg-info{% else %}bg-success{% endif %}">
+                            {% if vente.type_vente == 'stock' %}Stock FIFO{% else %}Bassin{% endif %}
+                        </span>
+                    </div>
+                    <div class="card-body">
+                        <div class="vente-summary mb-3">
+                            <div>
+                                <span>Poids vendu</span>
+                                <strong>{{ vente.poids_total_vendu|floatformat:2 }} kg</strong>
+                            </div>
+                            <div>
+                                <span>Montant</span>
+                                <strong>{{ vente.prix_total|floatformat:2 }} Ar</strong>
+                            </div>
+                        </div>
+
+                        {% if vente.details %}
+                            <div class="details-section mt-3">
+                                <h4 class="vente-section-title mb-2">Détails du stock vendu</h4>
+                                <ul class="list-unstyled">
+                                    {% for detail in vente.details %}
+                                        <li class="vente-detail-item mb-2">
+                                            <div class="vente-detail-row">
+                                                <span>Poisson</span>
+                                                <strong>{{ detail.id_stock_poisson.id_bassin_poisson.id_lot_poisson.id_poisson.nom_commun }}</strong>
+                                            </div>
+                                            <div class="vente-detail-row">
+                                                <span>Poids utilisé</span>
+                                                <strong>{{ detail.poids_utilise|floatformat:2 }} kg</strong>
+                                            </div>
+                                            <div class="vente-detail-row">
+                                                <span>Prix au kg</span>
+                                                <strong>{{ detail.prix_kg|floatformat:2 }} Ar</strong>
+                                            </div>
+                                            <div class="vente-detail-row">
+                                                <span>Montant</span>
+                                                <strong>{{ detail.prix_total|floatformat:2 }} Ar</strong>
+                                            </div>
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        {% endif %}
+
+                        {% if vente.ventes_bassin %}
+                            <div class="details-section mt-3">
+                                <h4 class="vente-section-title mb-2">Détail du bassin</h4>
+                                <ul class="list-unstyled">
+                                    {% for vb in vente.ventes_bassin %}
+                                        <li class="vente-detail-item mb-2">
+                                            <div class="vente-detail-row">
+                                                <span>Bassin / poisson</span>
+                                                <strong>{{ vb.id_bassin_poisson.id_bassin.id }} - {{ vb.id_bassin_poisson.id_lot_poisson.id_poisson.nom_commun }}</strong>
+                                            </div>
+                                            <div class="vente-detail-row">
+                                                <span>Quantité</span>
+                                                <strong>{{ vb.quantite_vendue }} poissons</strong>
+                                            </div>
+                                            <div class="vente-detail-row">
+                                                <span>Poids unitaire</span>
+                                                <strong>{{ vb.poids_unitaire_vente|floatformat:2 }} g</strong>
+                                            </div>
+                                            <div class="vente-detail-row">
+                                                <span>Poids total</span>
+                                                <strong>{{ vb.poids_total_vendu|floatformat:2 }} kg</strong>
+                                            </div>
+                                            <div class="vente-detail-row">
+                                                <span>Prix au kg</span>
+                                                <strong>{{ vb.prix_kg|floatformat:2 }} Ar</strong>
+                                            </div>
+                                            <div class="vente-detail-row">
+                                                <span>Montant</span>
+                                                <strong>{{ vb.prix_total|floatformat:2 }} Ar</strong>
+                                            </div>
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        {% endif %}
+
+                        <div class="resultat-financier mt-3 p-3 bg-light rounded">
+                            <h4 class="vente-section-title mb-2">Résultat financier</h4>
+                            {% if vente.benefice_info.cout_lot == 0 and vente.benefice_info.cout_aliments == 0 %}
+                                <p class="avertissement mb-0">
+                                    <i class="fas fa-exclamation-triangle me-1"></i>
+                                    Calcul impossible : données de coût manquantes
+                                </p>
+                            {% else %}
+                                <p class="mb-1"><strong>Montant de la vente :</strong> {{ vente.benefice_info.montant_vente|floatformat:2 }} Ar</p>
+                                <p class="mb-1"><strong>Coût du lot vendu :</strong> {{ vente.benefice_info.cout_lot|floatformat:2 }} Ar</p>
+                                <p class="mb-1"><strong>Coût des aliments :</strong> {{ vente.benefice_info.cout_aliments|floatformat:2 }} Ar</p>
+                                <p class="mb-0">
+                                    <strong>Résultat :</strong>
+                                    <span class="{% if vente.benefice_info.benefice_perte > 0 %}benefice{% elif vente.benefice_info.benefice_perte < 0 %}perte{% else %}equilibre{% endif %}">
+                                        {{ vente.benefice_info.benefice_perte|floatformat:2 }} Ar
+                                        ({% if vente.benefice_info.benefice_perte > 0 %}Bénéfice{% elif vente.benefice_info.benefice_perte < 0 %}Perte{% else %}Équilibre{% endif %})
+                                    </span>
+                                </p>
+                            {% endif %}
+                        </div>
+
+                       
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+            <div class="col-12">
+                <div class="card shadow-sm">
+                    <div class="card-body text-center">
+                        <p class="mb-0">Aucune vente trouvée.</p>
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .vente-page {
+        color: #212529;
+    }
+
+    .vente-stat-card {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        height: 100%;
+        padding: 1rem 1.25rem;
+        background: #fff;
+        border-radius: 0.75rem;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+    }
+
+    .vente-stat-icon {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        flex: 0 0 44px;
+        color: #fff;
+        border-radius: 50%;
+    }
+
+    .vente-stat-label,
+    .vente-detail-row span {
+        color: #6c757d;
+        font-size: 0.875rem;
+    }
+
+    .vente-stat-value {
+        font-size: 1.2rem;
+        font-weight: 700;
+        overflow-wrap: anywhere;
+    }
+
+    .bg-gradient-primary {
+        background: linear-gradient(135deg, #414d7d 0%, #414d7d 100%);
+    }
+    
+    .form-control, .form-select {
+        transition: all 0.3s ease;
+    }
+    
+    .form-control:focus, .form-select:focus {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    
+    .btn {
+        transition: all 0.3s ease;
+    }
+    
+    .btn:hover {
+        transform: translateY(-1px);
+    }
+    
+    .vente-card {
+        border: 0;
+        border-top: 3px solid #414d7d;
+        border-radius: 0.75rem;
+        overflow: hidden;
+        transition: all 0.3s ease;
+    }
+    
+    .vente-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+    }
+    
+    .vente-card-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 0.75rem;
+    }
+
+    .vente-client {
+        font-size: 1.15rem;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+    }
+
+    .vente-summary {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.75rem;
+        padding: 0.75rem;
+        background: #f8f9fa;
+        border-radius: 0.5rem;
+    }
+
+    .vente-summary div {
+        display: flex;
+        flex-direction: column;
+        gap: 0.15rem;
+    }
+
+    .vente-summary span {
+        color: #6c757d;
+        font-size: 0.8rem;
+    }
+
+    .vente-summary strong,
+    .vente-detail-row strong {
+        overflow-wrap: anywhere;
+    }
+
+    .vente-section-title {
+        font-size: 1rem;
+        font-weight: 600;
+    }
+
+    .vente-detail-item {
+        display: grid;
+        gap: 0.35rem;
+        padding: 0.75rem;
+        background-color: #f8f9fa;
+        border-left: 3px solid #2563eb;
+        border-radius: 0 0.4rem 0.4rem 0;
+    }
+
+    .vente-detail-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 0.75rem;
+    }
+
+    .vente-detail-row strong {
+        text-align: right;
+    }
+
+    .resultat-financier {
+        border: 1px solid #e9ecef;
+    }
+
+    @media (max-width: 575.98px) {
+        .vente-card-header {
+            flex-direction: column;
+        }
+
+        .vente-detail-row {
+            align-items: flex-start;
+        }
+    }
+
+    .benefice {
+        color: #15803d;
+        font-weight: bold;
+    }
+    
+    .perte {
+        color: #b91c1c;
+        font-weight: bold;
+    }
+    
+    .equilibre {
+        color: #4b5563;
+        font-weight: bold;
+    }
+    
+    .avertissement {
+        color: #d97706;
+        font-style: italic;
+    }
+</style>
+{% endblock %}
+```

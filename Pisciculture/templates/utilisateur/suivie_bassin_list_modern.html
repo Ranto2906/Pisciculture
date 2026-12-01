@@ -1,0 +1,376 @@
+{% extends 'base_utilisateur.html' %}
+{% load static %}
+
+{% block title %}Liste des Suivis de Bassin - Gestion Pisciculture{% endblock %}
+
+{% block page_title %}Liste des Suivis de Bassin{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header avec statistiques -->
+    <div class="row mb-4 fade-in">
+        <div class="col-12">
+            <div class="card bg-gradient-success text-white shadow-lg">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h1 class="mb-2 display-6">
+                                <i class="fas fa-chart-line me-3"></i>
+                                Suivi des Bassins
+                            </h1>
+                            <p class="mb-0 opacity-75 fs-5">
+                                Monitoring et contrôle des paramètres des bassins
+                            </p>
+                        </div>
+                        <div class="d-flex gap-3">
+                            <a href="{% url 'suiviebassin_create' %}" class="btn btn-light btn-lg">
+                                <i class="fas fa-plus me-2"></i>
+                                Nouveau Suivi
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Messages flash -->
+    {% if messages %}
+        <div class="row mb-4 fade-in" style="animation-delay: 0.1s;">
+            <div class="col-12">
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show shadow-sm">
+                        <i class="fas fa-info-circle me-2"></i>
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Filtres -->
+    <div class="row mb-4 fade-in" style="animation-delay: 0.2s;">
+        <div class="col-12">
+            <div class="card shadow-lg border-0">
+                <div class="card-header bg-light border-0 py-3">
+                    <h5 class="mb-0 fw-bold text-dark">
+                        <i class="fas fa-filter me-3 text-success"></i>
+                        Filtres
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="get" class="row g-3">
+                        <div class="col-md-3">
+                            <label for="bassin" class="form-label fw-bold">Bassin</label>
+                            <select name="bassin" id="bassin" class="form-select">
+                                <option value="">Tous les bassins</option>
+                                {% for bassin in bassins %}
+                                    <option value="{{ bassin.id }}" {% if request.GET.bassin == bassin.id|stringformat:"s" %}selected{% endif %}>
+                                        Bassin {{ bassin.id }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="periode" class="form-label fw-bold">Période</label>
+                            <select name="periode" id="periode" class="form-select">
+                                <option value="7jours" {% if request.GET.periode == '7jours' %}selected{% endif %}>7 derniers jours</option>
+                                <option value="mois" {% if request.GET.periode == 'mois' %}selected{% endif %}>30 derniers jours</option>
+                                <option value="tout" {% if request.GET.periode == 'tout' %}selected{% endif %}>Tout</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="espece" class="form-label fw-bold">Espèce</label>
+                            <select name="espece" id="espece" class="form-select">
+                                <option value="">Toutes les espèces</option>
+                                {% for poisson in poissons %}
+                                    <option value="{{ poisson.id }}" {% if request.GET.espece == poisson.id|stringformat:"s" %}selected{% endif %}>
+                                        {{ poisson.nom_commun }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3 d-flex align-items-end">
+                            <button type="submit" class="btn btn-success me-2">
+                                <i class="fas fa-search me-2"></i>Filtrer
+                            </button>
+                            <a href="{% url 'suiviebassin_list' %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-times me-2"></i>Réinitialiser
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Liste des Suivis -->
+    {% if objects %}
+        <div class="row mb-4 fade-in" style="animation-delay: 0.3s;">
+            <div class="col-12">
+                <div class="card shadow-lg border-0">
+                    <div class="card-header bg-light border-0 py-3">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0 fw-bold text-dark">
+                                <i class="fas fa-list me-3 text-success"></i>
+                                Suivis de Bassin
+                            </h5>
+                            <div class="d-flex gap-2">
+                                <a href="{% url 'suiviebassin_export' %}{% if request.GET %}?{{ request.GET.urlencode }}{% endif %}" 
+                                   class="btn btn-outline-success btn-sm">
+                                    <i class="fas fa-download me-2"></i>Exporter CSV
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th class="px-4 py-3">
+                                            <i class="fas fa-calendar me-2"></i>Date
+                                        </th>
+                                        <th class="px-4 py-3">
+                                            <i class="fas fa-water me-2"></i>Bassin
+                                        </th>
+                                        <th class="px-4 py-3">
+                                            <i class="fas fa-fish me-2"></i>Espèce
+                                        </th>
+                                        <th class="px-4 py-3">
+                                            <i class="fas fa-thermometer-half me-2"></i>Température (°C)
+                                        </th>
+                                        <th class="px-4 py-3">
+                                            <i class="fas fa-tint me-2"></i>pH
+                                        </th>
+                                        <th class="px-4 py-3">
+                                            <i class="fas fa-wind me-2"></i>Oxygène (mg/L)
+                                        </th>
+                                        <th class="px-4 py-3">
+                                            <i class="fas fa-weight me-2"></i>Poids (g)
+                                        </th>
+                                        <th class="px-4 py-3">
+                                            <i class="fas fa-skull me-2"></i>Morts
+                                        </th>
+                                        <th class="px-4 py-3">
+                                            <i class="fas fa-user me-2"></i>Employé
+                                        </th>
+                                        <th class="px-4 py-3">
+                                            <i class="fas fa-info-circle me-2"></i>Statut
+                                        </th>
+                                        <th class="px-4 py-3">
+                                            <i class="fas fa-cogs me-2"></i>Actions
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for obj in objects %}
+                                        <tr>
+                                            <td class="px-4 py-3">
+                                                <span class="fw-bold">{{ obj.display_fields.date|date:"d/m/Y" }}</span>
+                                                <br>
+                                                <small class="text-muted">{{ obj.display_fields.date|date:"H:i" }}</small>
+                                            </td>
+                                            <td class="px-4 py-3">
+                                                <div class="d-flex align-items-center">
+                                                    <div class="bg-info bg-opacity-10 p-2 rounded me-2">
+                                                        <i class="fas fa-water text-info"></i>
+                                                    </div>
+                                                    <span class="fw-bold">Bassin {{ obj.display_fields.bassin }}</span>
+                                                </div>
+                                            </td>
+                                            <td class="px-4 py-3">
+                                                <div class="d-flex align-items-center">
+                                                    <div class="bg-primary bg-opacity-10 p-2 rounded me-2">
+                                                        <i class="fas fa-fish text-primary"></i>
+                                                    </div>
+                                                    <span>{{ obj.display_fields.espece }}</span>
+                                                </div>
+                                            </td>
+                                            <td class="px-4 py-3">
+                                                <span class="fw-bold {% if obj.display_fields.temp_alerte %}text-danger{% endif %}">
+                                                    {{ obj.display_fields.temperature }}
+                                                </span>
+                                                <small class="text-muted">°C</small>
+                                            </td>
+                                            <td class="px-4 py-3">
+                                                <span class="fw-bold {% if obj.display_fields.ph_alerte %}text-danger{% endif %}">
+                                                    {{ obj.display_fields.ph }}
+                                                </span>
+                                            </td>
+                                            <td class="px-4 py-3">
+                                                <span class="fw-bold {% if obj.display_fields.oxy_alerte %}text-danger{% endif %}">
+                                                    {{ obj.display_fields.oxygene }}
+                                                </span>
+                                                <small class="text-muted">mg/L</small>
+                                            </td>
+                                            <td class="px-4 py-3">
+                                                <div>
+                                                    <div class="fw-bold">{{ obj.display_fields.poids_estime }}</div>
+                                                    {% if obj.display_fields.poids_reel %}
+                                                        <small class="text-muted">{{ obj.display_fields.poids_reel }}</small>
+                                                    {% endif %}
+                                                </div>
+                                            </td>
+                                            <td class="px-4 py-3">
+                                                {% if obj.display_fields.nombre_mort > 0 %}
+                                                    <span class="badge bg-danger">{{ obj.display_fields.nombre_mort }}</span>
+                                                {% else %}
+                                                    <span class="badge bg-success">0</span>
+                                                {% endif %}
+                                            </td>
+                                            <td class="px-4 py-3">
+                                                <div class="d-flex align-items-center">
+                                                    <div class="bg-secondary bg-opacity-10 p-2 rounded me-2">
+                                                        <i class="fas fa-user text-secondary"></i>
+                                                    </div>
+                                                    <span>{{ obj.display_fields.employe }}</span>
+                                                </div>
+                                            </td>
+                                            <td class="px-4 py-3">
+                                                {% if obj.display_fields.statut == 'alerte' %}
+                                                    <span class="badge bg-danger">
+                                                        <i class="fas fa-exclamation-triangle me-1"></i>
+                                                        Alerte
+                                                    </span>
+                                                {% else %}
+                                                    <span class="badge bg-success">
+                                                        <i class="fas fa-check-circle me-1"></i>
+                                                        Normal
+                                                    </span>
+                                                {% endif %}
+                                            </td>
+                                            <td class="px-4 py-3">
+                                                <div class="btn-group" role="group">
+                                                    <a href="{% url 'suiviebassin_update' obj.id %}" 
+                                                       class="btn btn-primary btn-sm" 
+                                                       data-bs-toggle="tooltip" 
+                                                       title="Modifier">
+                                                        <i class="fas fa-edit"></i>
+                                                    </a>
+                                                    <a href="{% url 'suiviebassin_delete' obj.id %}" 
+                                                       class="btn btn-danger btn-sm" 
+                                                       data-bs-toggle="tooltip" 
+                                                       title="Supprimer">
+                                                        <i class="fas fa-trash"></i>
+                                                    </a>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% else %}
+        <!-- Message si aucun suivi -->
+        <div class="row mb-4 fade-in" style="animation-delay: 0.3s;">
+            <div class="col-12">
+                <div class="card shadow-lg border-0">
+                    <div class="card-body text-center py-5">
+                        <div class="mb-4">
+                            <i class="fas fa-chart-line fa-4x text-muted"></i>
+                        </div>
+                        <h4 class="text-muted mb-3">Aucun suivi de bassin trouvé</h4>
+                        <p class="text-muted mb-4">Commencez par ajouter un suivi de bassin</p>
+                        <a href="{% url 'suiviebassin_create' %}" class="btn btn-success btn-lg">
+                            <i class="fas fa-plus me-2"></i>
+                            Ajouter un suivi
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Actions -->
+    <div class="row fade-in" style="animation-delay: 0.4s;">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <a href="{% url user.role|yesno:'admin_dashboard,utilisateur_dashboard' %}" class="btn btn-outline-secondary btn-lg">
+                    <i class="fas fa-arrow-left me-2"></i>
+                    Retour au Dashboard
+                </a>
+                <div class="d-flex gap-2">
+                    <a href="{% url 'suiviebassin_dashboard' %}" class="btn btn-outline-info btn-lg">
+                        <i class="fas fa-chart-bar me-2"></i>
+                        Dashboard
+                    </a>
+                    <a href="{% url 'suiviebassin_create' %}" class="btn btn-success btn-lg">
+                        <i class="fas fa-plus me-2"></i>
+                        Nouveau Suivi
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Animations personnalisées */
+    .fade-in {
+        animation: fadeInUp 0.6s ease-out forwards;
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    
+    @keyframes fadeInUp {
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    /* Améliorations des tableaux */
+    .table {
+        margin-bottom: 0;
+    }
+    
+    .table th {
+        font-weight: 600;
+        color: var(--text-dark);
+        border-bottom: 2px solid var(--border-color);
+    }
+    
+    .table td {
+        vertical-align: middle;
+        border-bottom: 1px solid var(--border-color);
+    }
+    
+    .table-hover tbody tr:hover {
+        background-color: rgba(17, 153, 142, 0.05);
+    }
+    
+    /* Améliorations des badges */
+    .badge {
+        font-size: 0.75rem;
+        font-weight: 500;
+        padding: 0.5rem 0.75rem;
+        border-radius: 0.5rem;
+    }
+    
+    /* Améliorations des boutons */
+    .btn-group .btn {
+        border-radius: 0.25rem;
+        margin: 0 0.125rem;
+    }
+    
+    /* Responsive */
+    @media (max-width: 768px) {
+        .table-responsive {
+            font-size: 0.875rem;
+        }
+        
+        .btn-lg {
+            padding: 0.75rem 1.5rem;
+            font-size: 1rem;
+        }
+    }
+</style>
+{% endblock %} 

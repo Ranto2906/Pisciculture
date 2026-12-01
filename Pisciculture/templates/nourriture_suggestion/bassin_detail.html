@@ -1,0 +1,395 @@
+{% extends 'base_modern.html' %}
+{% load static %}
+
+{% block title %}Suggestion Nourriture - Bassin {{ suggestion.bassin_info.bassin_id }}{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h1 class="mb-0">
+                    <i class="fas fa-utensils me-2"></i>Suggestion Nourriture
+                </h1>
+                <p class="text-muted mb-0">
+                    Bassin {{ suggestion.bassin_info.bassin_id }} - {{ suggestion.bassin_info.poisson }}
+                </p>
+            </div>
+            <div>
+                <a href="{% url 'suggestion_nourriture_dashboard' %}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left me-2"></i>Retour
+                </a>
+                <a href="{% url 'sortiealiment_create' %}?bassin={{ suggestion.bassin_info.id }}" class="btn btn-success">
+                    <i class="fas fa-plus me-2"></i>Demander Aliments
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Informations générales -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-info-circle me-2"></i>Informations du Bassin
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-6">
+                        <strong>Espèce:</strong><br>
+                        <span class="text-primary">{{ suggestion.bassin_info.poisson }}</span>
+                    </div>
+                    <div class="col-6">
+                        <strong>Quantité:</strong><br>
+                        <span class="text-info">{{ suggestion.bassin_info.quantite_actuelle }} poissons</span>
+                    </div>
+                </div>
+                <hr>
+                <div class="row">
+                    <div class="col-6">
+                        <strong>Âge:</strong><br>
+                        <span class="text-success">{{ suggestion.bassin_info.age_jours }} jours</span>
+                    </div>
+                    <div class="col-6">
+                        <strong>Poids estimé:</strong><br>
+                        <span class="text-warning">{{ suggestion.etat_bassin.poids_unitaire_estime }} g/poisson</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-thermometer-half me-2"></i>État du Bassin
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-4">
+                        <div class="metric">
+                            <div class="metric-value">{{ suggestion.etat_bassin.temperature_moyenne }}°C</div>
+                            <div class="metric-label">Température</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="metric">
+                            <div class="metric-value">{{ suggestion.etat_bassin.ph_moyen }}</div>
+                            <div class="metric-label">pH</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="metric">
+                            <div class="metric-value">{{ suggestion.etat_bassin.oxygene_moyen }} mg/L</div>
+                            <div class="metric-label">Oxygène</div>
+                        </div>
+                    </div>
+                </div>
+                <hr>
+                <div class="text-center">
+                    <span class="badge badge-{{ suggestion.etat_bassin.sante_generale|yesno:'success,warning,danger' }} fs-6">
+                        Santé: {{ suggestion.etat_bassin.sante_generale|title }}
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Besoins alimentaires détaillés -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-calculator me-2"></i>Calcul des Besoins Alimentaires
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Paramètres de calcul:</h6>
+                        <ul class="list-unstyled">
+                            <li><strong>Poids total:</strong> {{ suggestion.besoins_alimentaires.poids_total_poissons_kg }} kg</li>
+                            <li><strong>Besoin de base:</strong> {{ suggestion.besoins_alimentaires.facteurs.temperature|floatformat:2 }} %/jour</li>
+                            <li><strong>Fréquence:</strong> {{ suggestion.besoins_alimentaires.frequence_alimentation }} repas/jour</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Facteurs d'ajustement:</h6>
+                        <ul class="list-unstyled">
+                            <li><strong>Température:</strong> ×{{ suggestion.besoins_alimentaires.facteurs.temperature|floatformat:2 }}</li>
+                            <li><strong>Âge:</strong> ×{{ suggestion.besoins_alimentaires.facteurs.age|floatformat:2 }}</li>
+                            <li><strong>Santé:</strong> ×{{ suggestion.besoins_alimentaires.facteurs.sante|floatformat:2 }}</li>
+                        </ul>
+                    </div>
+                </div>
+                <hr>
+                <div class="alert alert-info">
+                    <div class="row text-center">
+                        <div class="col-md-4">
+                            <h4 class="text-primary">{{ suggestion.besoins_alimentaires.besoin_quotidien_kg }} kg</h4>
+                            <small>Besoin quotidien total</small>
+                        </div>
+                        <div class="col-md-4">
+                            <h4 class="text-success">{{ suggestion.besoins_alimentaires.besoin_par_repas_kg }} kg</h4>
+                            <small>Par repas</small>
+                        </div>
+                        <div class="col-md-4">
+                            <h4 class="text-warning">{{ suggestion.besoins_alimentaires.frequence_alimentation }}</h4>
+                            <small>Repas par jour</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Aliments compatibles et recommandations -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-list me-2"></i>Aliments Compatibles
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if suggestion.aliments_compatibles %}
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Aliment</th>
+                                <th>Type</th>
+                                <th>Stock</th>
+                                <th>Statut</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for aliment in suggestion.aliments_compatibles %}
+                            <tr>
+                                <td>{{ aliment.nom }}</td>
+                                <td>{{ aliment.type }}</td>
+                                <td>{{ aliment.stock_disponible }} kg</td>
+                                <td>
+                                    {% if aliment.en_rupture %}
+                                    <span class="badge badge-danger">Rupture</span>
+                                    {% elif aliment.stock_disponible < aliment.seuil_alerte %}
+                                    <span class="badge badge-warning">Faible</span>
+                                    {% else %}
+                                    <span class="badge badge-success">OK</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Aucun aliment compatible configuré pour cette espèce
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-lightbulb me-2"></i>Recommandations
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if suggestion.recommandations %}
+                {% for rec in suggestion.recommandations %}
+                <div class="recommendation-item mb-3">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <h6 class="mb-1">{{ rec.aliment_nom }}</h6>
+                            <small class="text-muted">{{ rec.type_aliment }}</small>
+                        </div>
+                        <div class="text-end">
+                            <span class="badge badge-primary fs-6">{{ rec.quantite_kg }} kg</span>
+                            <br>
+                            <small class="text-muted">{{ rec.frequence }}x/jour</small>
+                        </div>
+                    </div>
+                    <div class="mt-2">
+                        <small class="text-muted">
+                            Stock restant: {{ rec.stock_restant }} kg
+                            {% if rec.priorite == 'haute' %}
+                            <span class="badge badge-warning ms-2">Priorité haute</span>
+                            {% endif %}
+                        </small>
+                    </div>
+                </div>
+                {% endfor %}
+                {% else %}
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    Aucune recommandation possible - vérifiez les stocks d'aliments
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Alertes -->
+{% if suggestion.alertes %}
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-exclamation-triangle me-2"></i>Alertes
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    {% for alerte in suggestion.alertes %}
+                    <div class="col-md-6 mb-2">
+                        <div class="alert alert-{{ alerte.niveau|yesno:'danger,warning' }} mb-0">
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-exclamation-circle me-2"></i>
+                                <div>
+                                    <strong>{{ alerte.type|title }}</strong><br>
+                                    <small>{{ alerte.message }}</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Actions -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-cogs me-2"></i>Actions
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <a href="{% url 'sortiealiment_create' %}?bassin={{ suggestion.bassin_info.id }}" 
+                           class="btn btn-success w-100">
+                            <i class="fas fa-plus me-2"></i>Demander Aliments
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="{% url 'suiviebassin_create' %}?bassin={{ suggestion.bassin_info.id }}" 
+                           class="btn btn-info w-100">
+                            <i class="fas fa-clipboard-list me-2"></i>Nouveau Suivi
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="{% url 'aliment_list' %}" class="btn btn-warning w-100">
+                            <i class="fas fa-boxes me-2"></i>Gérer Stocks
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <button onclick="actualiserSuggestion()" class="btn btn-primary w-100">
+                            <i class="fas fa-sync-alt me-2"></i>Actualiser
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function actualiserSuggestion() {
+    const button = event.target;
+    const originalText = button.innerHTML;
+    
+    button.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Actualisation...';
+    button.disabled = true;
+    
+    fetch('{% url "suggestion_nourriture_api" suggestion.bassin_info.id %}')
+        .then(response => response.json())
+        .then(data => {
+            if (data.error) {
+                throw new Error(data.error);
+            }
+            // Recharger la page pour afficher les nouvelles données
+            window.location.reload();
+        })
+        .catch(error => {
+            console.error('Erreur:', error);
+            alert('Erreur lors de l\'actualisation: ' + error.message);
+            button.innerHTML = originalText;
+            button.disabled = false;
+        });
+}
+
+// Actualisation automatique toutes les 2 minutes
+setInterval(function() {
+    fetch('{% url "suggestion_nourriture_api" suggestion.bassin_info.id %}')
+        .then(response => response.json())
+        .then(data => {
+            if (data.alertes) {
+                const alertesCritiques = data.alertes.filter(a => a.niveau === 'critique');
+                if (alertesCritiques.length > 0) {
+                    if (typeof PiscicultureApp !== 'undefined') {
+                        PiscicultureApp.showNotification(
+                            `${alertesCritiques.length} nouvelle(s) alerte(s) critique(s)`,
+                            'danger'
+                        );
+                    }
+                }
+            }
+        })
+        .catch(error => console.error('Erreur actualisation:', error));
+}, 120000); // 2 minutes
+</script>
+
+<style>
+.metric {
+    text-align: center;
+    padding: 10px;
+}
+
+.metric-value {
+    font-size: 1.5rem;
+    font-weight: bold;
+    color: var(--primary-color);
+}
+
+.metric-label {
+    font-size: 0.875rem;
+    color: var(--text-muted);
+    margin-top: 5px;
+}
+
+.recommendation-item {
+    padding: 15px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background-color: var(--light-bg);
+}
+
+.recommendation-item:hover {
+    background-color: var(--hover-bg);
+    transition: background-color 0.2s;
+}
+</style>
+{% endblock %} 

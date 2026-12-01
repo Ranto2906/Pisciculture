@@ -1,0 +1,362 @@
+{% extends 'base_modern.html' %}
+{% load static %}
+
+{% block title %}Gestion Bassin-Poisson - Gestion Pisciculture{% endblock %}
+
+{% block page_title %}Gestion Bassin-Poisson{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-gradient-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h1 class="mb-2">
+                                <i class="fas fa-fish me-3"></i>
+                                Gestion Bassin-Poisson
+                            </h1>
+                            <p class="mb-0 opacity-75">
+                                Assigner des lots de poissons aux bassins ou transférer des lots existants
+                            </p>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'bassinpoisson_list' %}" class="btn btn-outline-light">
+                                <i class="fas fa-list me-1"></i>Liste des associations
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                <i class="fas fa-{% if message.tags == 'success' %}check-circle{% elif message.tags == 'error' %}exclamation-triangle{% else %}info-circle{% endif %} me-2"></i>
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <!-- Formulaire -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0">
+                        <i class="fas fa-plus me-2"></i>
+                        Nouvelle Association Bassin-Poisson
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" id="bassinPoissonForm">
+                        {% csrf_token %}
+                        
+                        <div class="row g-3">
+                            <!-- Type d'opération -->
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="{{ form.operation.id_for_label }}" class="form-label fw-bold">
+                                        Type d'opération
+                                        <span class="text-danger">*</span>
+                                    </label>
+                                    {{ form.operation }}
+                                    {% if form.operation.errors %}
+                                        <div class="text-danger small">
+                                            <i class="fas fa-exclamation-triangle me-1"></i>
+                                            {{ form.operation.errors.as_text }}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <!-- Lot de poisson -->
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="{{ form.lot_poisson.id_for_label }}" class="form-label fw-bold">
+                                        Lot de poisson
+                                        <span class="text-danger">*</span>
+                                    </label>
+                                    {{ form.lot_poisson }}
+                                    {% if form.lot_poisson.errors %}
+                                        <div class="text-danger small">
+                                            <i class="fas fa-exclamation-triangle me-1"></i>
+                                            {{ form.lot_poisson.errors.as_text }}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <!-- Bassin -->
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="{{ form.bassin.id_for_label }}" class="form-label fw-bold">
+                                        Bassin
+                                        <span class="text-danger">*</span>
+                                    </label>
+                                    {{ form.bassin }}
+                                    {% if form.bassin.errors %}
+                                        <div class="text-danger small">
+                                            <i class="fas fa-exclamation-triangle me-1"></i>
+                                            {{ form.bassin.errors.as_text }}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <!-- Date d'assignation -->
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="{{ form.date_assignation.id_for_label }}" class="form-label fw-bold">
+                                        Date d'assignation
+                                        <span class="text-danger">*</span>
+                                    </label>
+                                    {{ form.date_assignation }}
+                                    {% if form.date_assignation.errors %}
+                                        <div class="text-danger small">
+                                            <i class="fas fa-exclamation-triangle me-1"></i>
+                                            {{ form.date_assignation.errors.as_text }}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <!-- Quantité assignée -->
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="{{ form.quantite_assignee.id_for_label }}" class="form-label fw-bold">
+                                        Quantité assignée
+                                        <span class="text-danger">*</span>
+                                    </label>
+                                    {{ form.quantite_assignee }}
+                                    {% if form.quantite_assignee.errors %}
+                                        <div class="text-danger small">
+                                            <i class="fas fa-exclamation-triangle me-1"></i>
+                                            {{ form.quantite_assignee.errors.as_text }}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <!-- Observations -->
+                            <div class="col-12">
+                                <div class="form-group">
+                                    <label for="{{ form.observations.id_for_label }}" class="form-label fw-bold">
+                                        Observations
+                                    </label>
+                                    {{ form.observations }}
+                                    {% if form.observations.errors %}
+                                        <div class="text-danger small">
+                                            <i class="fas fa-exclamation-triangle me-1"></i>
+                                            {{ form.observations.errors.as_text }}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="d-flex gap-2 mt-4">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-1"></i>
+                                Enregistrer
+                            </button>
+                            <button type="button" class="btn btn-info" id="suggestBtn">
+                                <i class="fas fa-lightbulb me-1"></i>
+                                Suggérer un bassin
+                            </button>
+                            <a href="{% url 'bassinpoisson_list' %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-times me-1"></i>Annuler
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de suggestion -->
+    <div class="modal fade" id="suggestionModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-lightbulb me-2"></i>
+                        Suggestions de bassins
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="suggestionsContent">
+                        <div class="text-center">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Chargement...</span>
+                            </div>
+                            <p class="mt-2">Chargement des suggestions...</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fermer</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const operationSelect = document.getElementById('{{ form.operation.id_for_label }}');
+    const lotSelect = document.getElementById('{{ form.lot_poisson.id_for_label }}');
+    const bassinSelect = document.getElementById('{{ form.bassin.id_for_label }}');
+    const suggestBtn = document.getElementById('suggestBtn');
+    const suggestionModal = new bootstrap.Modal(document.getElementById('suggestionModal'));
+
+    // Mise à jour dynamique des lots selon l'opération
+    operationSelect.addEventListener('change', function() {
+        const operation = this.value;
+        if (operation) {
+            fetch(`{% url 'get_lots_by_operation' %}?operation=${operation}`)
+                .then(response => response.json())
+                .then(data => {
+                    lotSelect.innerHTML = '<option value="">---------</option>';
+                    data.lots.forEach(lot => {
+                        const option = document.createElement('option');
+                        option.value = lot.id;
+                        option.textContent = `${lot.nom} (${lot.quantite_initiale} poissons)`;
+                        lotSelect.appendChild(option);
+                    });
+                });
+        }
+    });
+
+    // Mise à jour dynamique des bassins selon le lot
+    lotSelect.addEventListener('change', function() {
+        const lotId = this.value;
+        const operation = operationSelect.value;
+        if (lotId && operation) {
+            fetch(`{% url 'api_bassins' %}?lot_id=${lotId}&operation=${operation}`)
+                .then(response => response.json())
+                .then(data => {
+                    bassinSelect.innerHTML = '<option value="">---------</option>';
+                    data.bassins.forEach(bassin => {
+                        const option = document.createElement('option');
+                        option.value = bassin.id;
+                        option.textContent = `${bassin.nom} (${bassin.type_bassin.nom})`;
+                        if (bassin.occupe) {
+                            option.textContent += ' - OCCUPÉ';
+                            option.disabled = true;
+                        }
+                        bassinSelect.appendChild(option);
+                    });
+                });
+        }
+    });
+
+    // Gestion des suggestions
+    suggestBtn.addEventListener('click', function() {
+        const lotId = lotSelect.value;
+        if (!lotId) {
+            alert('Veuillez d\'abord sélectionner un lot de poisson.');
+            return;
+        }
+
+        fetch(`{% url 'bassin_suggest' %}?lot_id=${lotId}`)
+            .then(response => response.json())
+            .then(data => {
+                const content = document.getElementById('suggestionsContent');
+                if (data.suggestions && data.suggestions.length > 0) {
+                    let html = '<div class="row">';
+                    data.suggestions.forEach((suggestion, index) => {
+                        const isOptimal = suggestion.optimal ? 'border-success' : 'border-secondary';
+                        const optimalBadge = suggestion.optimal ? 
+                            '<span class="badge bg-success ms-2">OPTIMAL</span>' : '';
+                        
+                        html += `
+                            <div class="col-md-6 mb-3">
+                                <div class="card ${isOptimal} h-100">
+                                    <div class="card-body">
+                                        <h6 class="card-title">
+                                            ${suggestion.bassin.nom}
+                                            ${optimalBadge}
+                                        </h6>
+                                        <p class="card-text">
+                                            <strong>Type:</strong> ${suggestion.bassin.type_bassin.nom}<br>
+                                            <strong>Capacité:</strong> ${suggestion.bassin.capacite} m³<br>
+                                            <strong>Espace requis:</strong> ${suggestion.espace_requis.toFixed(2)} m³<br>
+                                            <strong>Score:</strong> ${suggestion.score.toFixed(2)}%
+                                        </p>
+                                        <button class="btn btn-sm btn-primary select-bassin" 
+                                                data-bassin-id="${suggestion.bassin.id}">
+                                            Sélectionner
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    });
+                    html += '</div>';
+                    content.innerHTML = html;
+
+                    // Gestion de la sélection
+                    document.querySelectorAll('.select-bassin').forEach(btn => {
+                        btn.addEventListener('click', function() {
+                            const bassinId = this.dataset.bassinId;
+                            bassinSelect.value = bassinId;
+                            suggestionModal.hide();
+                        });
+                    });
+                } else {
+                    content.innerHTML = '<div class="alert alert-warning">Aucune suggestion disponible.</div>';
+                }
+            })
+            .catch(error => {
+                console.error('Erreur:', error);
+                document.getElementById('suggestionsContent').innerHTML = 
+                    '<div class="alert alert-danger">Erreur lors du chargement des suggestions.</div>';
+            });
+
+        suggestionModal.show();
+    });
+});
+</script>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .bg-gradient-primary {
+        background: linear-gradient(135deg, #414d7d 0%, #414d7d 100%);
+    }
+    
+    .form-control, .form-select {
+        transition: all 0.3s ease;
+    }
+    
+    .form-control:focus, .form-select:focus {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    
+    .btn {
+        transition: all 0.3s ease;
+    }
+    
+    .btn:hover {
+        transform: translateY(-1px);
+    }
+    
+    .card.border-success {
+        border-width: 2px !important;
+    }
+    
+    .modal-lg {
+        max-width: 800px;
+    }
+</style>
+{% endblock %} 

@@ -1,0 +1,353 @@
+{% extends 'base_modern.html' %}
+{% load static %}
+
+{% block title %}Comparaison des Croissances{% endblock %}
+
+{% block extra_css %}
+<style>
+    .comparaison-header {
+        background: linear-gradient(135deg, #414d7d 0%, #414d7d 100%);
+        border-radius: 15px;
+        padding: 25px;
+        margin-bottom: 20px;
+        color: white;
+    }
+    
+    .bassin-card {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        transition: all 0.3s ease;
+    }
+    
+    .bassin-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(0,0,0,0.15);
+    }
+    
+    .stat-row {
+        display: flex;
+        justify-content-between;
+        align-items: center;
+        padding: 10px 0;
+        border-bottom: 1px solid #eee;
+    }
+    
+    .stat-row:last-child {
+        border-bottom: none;
+    }
+    
+    .stat-label {
+        font-weight: 500;
+        color: #666;
+    }
+    
+    .stat-value {
+        font-weight: bold;
+        color: #0B0C10;
+    }
+    
+    .efficacite-badge {
+        padding: 4px 12px;
+        border-radius: 15px;
+        font-size: 0.8rem;
+        font-weight: bold;
+    }
+    
+    .efficacite-excellente { background: #28a745; color: white; }
+    .efficacite-bonne { background: #17a2b8; color: white; }
+    .efficacite-moyenne { background: #ffc107; color: black; }
+    .efficacite-faible { background: #dc3545; color: white; }
+    
+    .comparaison-chart {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        margin-bottom: 20px;
+        height: 350px;
+    }
+    
+    .comparaison-chart canvas {
+        max-height: 280px;
+    }
+    
+    .no-data {
+        text-align: center;
+        padding: 40px;
+        color: #666;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="comparaison-header">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                        <h1 class="mb-2">
+                            <i class="fas fa-chart-bar me-3"></i>
+                            Comparaison des Croissances
+                        </h1>
+                        <p class="mb-0">
+                            Analyse comparative des taux de croissance entre tous les bassins
+                        </p>
+                    </div>
+                    <a href="{% url 'croissance_analyse_dashboard' %}" class="btn btn-light">
+                        <i class="fas fa-arrow-left me-2"></i>
+                        Retour
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if analyses %}
+        <!-- Graphique de comparaison -->
+        <div class="row">
+            <div class="col-md-8 mx-auto">
+        <div class="comparaison-chart">
+            <h5 class="mb-3">
+                <i class="fas fa-chart-line me-2"></i>
+                Comparaison des Taux de Croissance
+            </h5>
+            <canvas id="comparaisonChart" width="400" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cartes des bassins -->
+        <div class="row">
+            {% for analyse in analyses %}
+                <div class="col-md-6 col-lg-4 mb-3">
+                    <div class="bassin-card">
+                        <div class="d-flex justify-content-between align-items-start mb-3">
+                            <div>
+                                <h6 class="mb-1">
+                                    <i class="fas fa-water me-2"></i>
+                                    Bassin {{ analyse.bassin_info.bassin_id }}
+                                </h6>
+                                <p class="text-muted mb-1">
+                                    {{ analyse.bassin_info.poisson }}
+                                </p>
+                                <small class="text-muted">
+                                    {{ analyse.bassin_info.quantite_actuelle }} poissons
+                                </small>
+                            </div>
+                            <a href="{% url 'croissance_analyse_bassin' analyse.bassin_info.id %}" 
+                               class="btn btn-sm btn-primary">
+                                <i class="fas fa-chart-line"></i>
+                            </a>
+                        </div>
+
+                        {% if analyse.statistiques %}
+                            <div class="stat-row">
+                                <span class="stat-label">Taux Réel:</span>
+                                <span class="stat-value">{{ analyse.statistiques.taux_moyen_reel_g_jour }}g/j</span>
+                            </div>
+                            <div class="stat-row">
+                                <span class="stat-label">Taux Estimé:</span>
+                                <span class="stat-value">{{ analyse.statistiques.taux_estime_g_jour }}g/j</span>
+                            </div>
+                            <div class="stat-row">
+                                <span class="stat-label">Différence:</span>
+                                <span class="stat-value {% if analyse.statistiques.pourcentage_difference > 0 %}text-success{% elif analyse.statistiques.pourcentage_difference < 0 %}text-danger{% else %}text-muted{% endif %}">
+                                    {{ analyse.statistiques.pourcentage_difference }}%
+                                </span>
+                            </div>
+                            <div class="stat-row">
+                                <span class="stat-label">Efficacité:</span>
+                                <span class="efficacite-badge efficacite-{{ analyse.statistiques.efficacite_croissance }}">
+                                    {{ analyse.statistiques.efficacite_croissance|title }}
+                                </span>
+                            </div>
+                            <div class="stat-row">
+                                <span class="stat-label">Croissance Totale:</span>
+                                <span class="stat-value">{{ analyse.statistiques.croissance_totale_g }}g</span>
+                            </div>
+                            <div class="stat-row">
+                                <span class="stat-label">Période:</span>
+                                <span class="stat-value">{{ analyse.statistiques.periode_jours }} jours</span>
+                            </div>
+                        {% else %}
+                            <div class="no-data">
+                                <i class="fas fa-exclamation-triangle fa-2x mb-2"></i>
+                                <p class="mb-0">Données insuffisantes</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+
+        <!-- Statistiques globales -->
+        <div class="row mt-4">
+            <div class="col-12">
+                <div class="comparaison-chart">
+                    <h5 class="mb-3">
+                        <i class="fas fa-chart-pie me-2"></i>
+                        Statistiques Globales
+                    </h5>
+                    <div class="row">
+                        <div class="col-md-3">
+                            <div class="text-center">
+                                <div class="stat-value">{{ analyses|length }}</div>
+                                <div class="stat-label">Bassins Analysés</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-center">
+                                <div class="stat-value">
+                                    {% for analyse in analyses %}
+                                            {% if analyse.statistiques.efficacite_croissance == "excellente" %}
+                                            {{ forloop.counter }}
+                                            {% endif %}
+                                        {% endfor %}
+                                </div>
+                                <div class="stat-label">Excellentes</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-center">
+                                <div class="stat-value">
+                                    {% for analyse in analyses %}
+                                            {% if analyse.statistiques.efficacite_croissance == "bonne" %}
+                                            {{ forloop.counter }}
+                                            {% endif %}
+                                        {% endfor %}
+                                </div>
+                                <div class="stat-label">Bonnes</div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-center">
+                                <div class="stat-value">
+                                    {% for analyse in analyses %}
+                                            {% if analyse.statistiques.efficacite_croissance == "moyenne" %}
+                                            {{ forloop.counter }}
+                                            {% endif %}
+                                        {% endfor %}
+                                </div>
+                                <div class="stat-label">Moyennes</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% else %}
+        <div class="row">
+            <div class="col-12">
+                <div class="comparaison-chart">
+                    <div class="no-data">
+                        <i class="fas fa-chart-bar fa-3x mb-3"></i>
+                        <h5 class="text-muted">Aucune donnée disponible</h5>
+                        <p class="text-muted">
+                            Aucun bassin avec suffisamment de données pour l'analyse de croissance.
+                        </p>
+                        <a href="{% url 'croissance_analyse_dashboard' %}" class="btn btn-primary">
+                            <i class="fas fa-arrow-left me-2"></i>
+                            Retour au Dashboard
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    {% if analyses %}
+        // Préparation des données pour le graphique
+        const bassinLabels = [];
+        const tauxReels = [];
+        const tauxEstimes = [];
+        const efficacites = [];
+        
+        {% for analyse in analyses %}
+            {% if analyse.statistiques %}
+                bassinLabels.push('Bassin {{ analyse.bassin_info.bassin_id }}');
+                tauxReels.push({{ analyse.statistiques.taux_moyen_reel_g_jour }});
+                tauxEstimes.push({{ analyse.statistiques.taux_estime_g_jour }});
+                efficacites.push('{{ analyse.statistiques.efficacite_croissance }}');
+            {% endif %}
+        {% endfor %}
+        
+        // Configuration des couleurs selon l'efficacité
+        const couleurs = efficacites.map(eff => {
+            switch(eff) {
+                case 'excellente': return '#28a745';
+                case 'bonne': return '#17a2b8';
+                case 'moyenne': return '#ffc107';
+                case 'faible': return '#dc3545';
+                default: return '#6c757d';
+            }
+        });
+        
+        // Graphique de comparaison
+        const ctx = document.getElementById('comparaisonChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: bassinLabels,
+                datasets: [
+                    {
+                        label: 'Taux Réel (g/jour)',
+                        data: tauxReels,
+                        backgroundColor: couleurs,
+                        borderColor: couleurs,
+                        borderWidth: 1
+                    },
+                    {
+                        label: 'Taux Estimé (g/jour)',
+                        data: tauxEstimes,
+                        backgroundColor: 'rgba(102, 126, 234, 0.5)',
+                        borderColor: '#667eea',
+                        borderWidth: 1,
+                        type: 'line'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: false
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: false
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top'
+                    },
+                    tooltip: {
+                        callbacks: {
+                            afterLabel: function(context) {
+                                const index = context.dataIndex;
+                                return `Efficacité: ${efficacites[index]}`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    {% endif %}
+</script>
+{% endblock %} 

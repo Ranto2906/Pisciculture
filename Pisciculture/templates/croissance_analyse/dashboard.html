@@ -1,0 +1,229 @@
+{% extends 'base_modern.html' %}
+{% load static %}
+
+{% block title %}Analyse de Croissance - Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+    .croissance-card {
+        background: linear-gradient(135deg, #414d7d 0%, #414d7d 100%);
+        border-radius: 15px;
+        padding: 25px;
+        margin-bottom: 20px;
+        color: white;
+        transition: transform 0.3s ease;
+    }
+    
+    .croissance-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+    
+    .bassin-item {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 15px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        transition: all 0.3s ease;
+    }
+    
+    .bassin-item:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(0,0,0,0.15);
+    }
+    
+    .stat-card {
+        background: white;
+        border-radius: 10px;
+        padding: 20px;
+        text-align: center;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    
+    .stat-value {
+        font-size: 2rem;
+        font-weight: bold;
+        color: #0B0C10;
+    }
+    
+    .stat-label {
+        color: #666;
+        font-size: 0.9rem;
+        margin-top: 5px;
+    }
+    
+    .btn-analyse {
+        background: linear-gradient(135deg, #414d7d 0%, #414d7d 100%);
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 25px;
+        transition: all 0.3s ease;
+    }
+    
+    .btn-analyse:hover {
+        background: linear-gradient(135deg, #414d7d 0%, #414d7d 100%);
+        transform: translateY(-2px);
+        color: white;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="croissance-card">
+                <h1 class="mb-3">
+                    <i class="fas fa-chart-line me-3"></i>
+                    Analyse de Croissance des Poissons
+                </h1>
+                <p class="mb-0">
+                    Suivez et comparez les taux de croissance estimés vs réels de vos bassins
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistiques globales -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-value">{{ bassins_actifs.count }}</div>
+                <div class="stat-label">Bassins Actifs</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-value">
+                    {% for bassin in bassins_actifs %}
+                        {% if forloop.first %}
+                            {{ bassin.id_lot_poisson.id_poisson.nom_commun }}
+                        {% endif %}
+                    {% endfor %}
+                </div>
+                <div class="stat-label">Espèces Différentes</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <div class="stat-value">
+                    {% for bassin in bassins_actifs %}
+                        {% if forloop.first %}
+                            {{ bassin.id_lot_poisson.quantite_actuelle }}
+                        {% endif %}
+                    {% endfor %}
+                </div>
+                <div class="stat-label">Poissons au Total</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card">
+                <a href="{% url 'croissance_analyse_comparaison' %}" class="btn btn-analyse">
+                    <i class="fas fa-chart-bar me-2"></i>
+                    Comparaison
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Liste des bassins -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-fish me-2"></i>
+                        Bassins Disponibles pour l'Analyse
+                    </h5>
+                </div>
+                <div class="card-body">
+                    {% if bassins_actifs %}
+                        <div class="row">
+                            {% for bassin in bassins_actifs %}
+                                <div class="col-md-6 col-lg-4 mb-3">
+                                    <div class="bassin-item">
+                                        <div class="d-flex justify-content-between align-items-start mb-3">
+                                            <div>
+                                                <h6 class="mb-1">
+                                                    <i class="fas fa-water me-2"></i>
+                                                    Bassin {{ bassin.id_bassin.id }}
+                                                </h6>
+                                                <p class="text-muted mb-1">
+                                                    {{ bassin.id_lot_poisson.id_poisson.nom_commun }}
+                                                </p>
+                                                <small class="text-muted">
+                                                    {{ bassin.id_lot_poisson.quantite_actuelle }} poissons
+                                                </small>
+                                            </div>
+                                            <span class="badge bg-primary">
+                                                {{ bassin.statut }}
+                                            </span>
+                                        </div>
+                                        
+                                        <div class="row mb-3">
+                                            <div class="col-6">
+                                                <small class="text-muted">Âge:</small>
+                                                <div class="fw-bold">
+                                                    {{ bassin.id_lot_poisson.date_creation|timesince }}
+                                                </div>
+                                            </div>
+                                            <div class="col-6">
+                                                <small class="text-muted">Poids estimé:</small>
+                                                <div class="fw-bold">
+                                                    {% if bassin.id_lot_poisson.poids_unitaire_initial %}
+                                                        {{ bassin.id_lot_poisson.poids_unitaire_initial }}g
+                                                    {% else %}
+                                                        --
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <a href="{% url 'croissance_analyse_bassin' bassin.id %}" 
+                                           class="btn btn-analyse btn-sm w-100">
+                                            <i class="fas fa-chart-line me-2"></i>
+                                            Analyser la Croissance
+                                        </a>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="text-center py-5">
+                            <i class="fas fa-fish fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">Aucun bassin actif disponible</h5>
+                            <p class="text-muted">
+                                Créez des bassins avec des poissons pour commencer l'analyse de croissance.
+                            </p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Animation des cartes au chargement
+    document.addEventListener('DOMContentLoaded', function() {
+        const cards = document.querySelectorAll('.bassin-item');
+        cards.forEach((card, index) => {
+            setTimeout(() => {
+                card.style.opacity = '0';
+                card.style.transform = 'translateY(20px)';
+                card.style.transition = 'all 0.5s ease';
+                
+                setTimeout(() => {
+                    card.style.opacity = '1';
+                    card.style.transform = 'translateY(0)';
+                }, 100);
+            }, index * 100);
+        });
+    });
+</script>
+{% endblock %} 

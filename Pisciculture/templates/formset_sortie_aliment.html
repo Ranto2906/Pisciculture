@@ -1,0 +1,213 @@
+```html
+{% extends 'base_modern.html' %}
+{% load static %}
+
+{% block title %}
+    {% if object %}Modifier Sortie d'Aliments{% else %}Nouvelle Sortie d'Aliments{% endif %} - Gestion Pisciculture
+{% endblock %}
+
+{% block page_title %}
+    {% if object %}Modifier Sortie d'Aliments{% else %}Nouvelle Sortie d'Aliments{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-gradient-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h1 class="mb-2">
+                                <i class="fas fa-{% if object %}edit{% else %}plus{% endif %} me-3"></i>
+                                {% if object %}Modifier Sortie d'Aliments{% else %}Nouvelle Sortie d'Aliments{% endif %}
+                            </h1>
+                            <p class="mb-0 opacity-75">
+                                {% if object %}Modifier les détails de cette sortie d'aliments{% else %}Créer une nouvelle sortie d'aliments{% endif %}
+                            </p>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'sortiealiment_list' %}" class="btn btn-outline-light">
+                                <i class="fas fa-arrow-left me-1"></i>Retour à la liste
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Messages -->
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                <i class="fas fa-check-circle me-2"></i>
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <!-- Formulaire -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                
+                <div class="card-body">
+                    <form method="post" action="{% if object %}{% url 'sortiealiment_update' object.id %}{% else %}{% url 'sortiealiment_create' %}{% endif %}">
+                        {% csrf_token %}
+                        
+                        <!-- Main Form Fields -->
+                        <div class="row g-3 mb-4">
+                            {% for field in form %}
+                                <div class="col-md-6">
+                                    <div class="form-group">
+                                        <label for="{{ field.id_for_label }}" class="form-label fw-bold">
+                                            {{ field.label }}
+                                            {% if field.field.required %}
+                                                <span class="text-danger">*</span>
+                                            {% endif %}
+                                        </label>
+                                        {{ field }}
+                                        {% if field.help_text %}
+                                            <div class="form-text text-muted">
+                                                <i class="fas fa-info-circle me-1"></i>
+                                                {{ field.help_text }}
+                                            </div>
+                                        {% endif %}
+                                        {% if field.errors %}
+                                            <div class="text-danger small">
+                                                <i class="fas fa-exclamation-triangle me-1"></i>
+                                                {{ field.errors.as_text }}
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+
+                        <!-- Formset for Food Items -->
+                        <h3 class="mb-3">Aliments à sortir</h3>
+                        {{ formset.management_form }}
+                        <div class="table-responsive">
+                            <table class="table table-hover" id="formset-table">
+                                <thead>
+                                    <tr>
+                                        <th>Aliment</th>
+                                        <th>Quantité (kg)</th>
+                                        <th></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for item_form in formset %}
+                                        <tr class="formset-row">
+                                            <td>{{ item_form.aliment }}</td>
+                                            <td>{{ item_form.quantite_aliment }}</td>
+                                            <td>
+                                                <button type="button" class="btn btn-danger btn-sm remove-row">
+                                                    <i class="fas fa-trash me-1"></i>Supprimer
+                                                </button>
+                                            </td>   
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        <button type="button" class="btn btn-secondary mt-2" id="add-row">
+                            <i class="fas fa-plus me-1"></i>Ajouter un aliment
+                        </button>
+
+                        <!-- Form Buttons -->
+                        <div class="d-flex gap-2 mt-4">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-{% if object %}save{% else %}plus{% endif %} me-1"></i>
+                                {% if object %}Enregistrer{% else %}Créer{% endif %}
+                            </button>
+                            <a href="{% url 'sortiealiment_list' %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-times me-1"></i>Annuler
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .bg-gradient-primary {
+        background: linear-gradient(135deg, #414d7d 0%, #414d7d 100%);
+    }
+    
+    .form-control, .form-select {
+        transition: all 0.3s ease;
+    }
+    
+    .form-control:focus, .form-select:focus {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    
+    .btn {
+        transition: all 0.3s ease;
+    }
+    
+    .btn:hover {
+        transform: translateY(-1px);
+    }
+    
+    .form-check-input:checked {
+        background-color: #414d7d;
+        border-color: #414d7d;
+    }
+
+    .table-hover tbody tr:hover {
+        background-color: rgba(0, 0, 0, 0.05);
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const table = document.querySelector('#formset-table tbody');
+        const addButton = document.querySelector('#add-row');
+        const totalForms = document.querySelector('#id_form-TOTAL_FORMS');
+
+        // Ajouter une nouvelle ligne
+        addButton.addEventListener('click', function() {
+            const rowCount = table.querySelectorAll('tr').length;
+            const newRow = table.querySelector('tr').cloneNode(true);
+            newRow.querySelectorAll('input, select').forEach(input => {
+                const name = input.name.replace(/form-\d+-/, `form-${rowCount}-`);
+                const id = input.id.replace(/id_form-\d+-/, `id_form-${rowCount}-`);
+                input.name = name;
+                input.id = id;
+                if (input.type !== 'select-one') input.value = '';
+            });
+            table.appendChild(newRow);
+            totalForms.value = parseInt(totalForms.value) + 1;
+        });
+
+        // Supprimer une ligne
+        table.addEventListener('click', function(e) {
+            if (e.target.closest('.remove-row') && table.querySelectorAll('tr').length > 1) {
+                e.target.closest('tr').remove();
+                totalForms.value = parseInt(totalForms.value) - 1;
+                table.querySelectorAll('tr').forEach((row, index) => {
+                    row.querySelectorAll('input, select').forEach(input => {
+                        const name = input.name.replace(/form-\d+-/, `form-${index}-`);
+                        const id = input.id.replace(/id_form-\d+-/, `id_form-${index}-`);
+                        input.name = name;
+                        input.id = id;
+                    });
+                });
+            }
+        });
+    });
+</script>
+{% endblock %}
+```

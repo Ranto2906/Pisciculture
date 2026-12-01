@@ -1,0 +1,225 @@
+Table Type_Bassin {
+  id integer [primary key]
+  libelle varchar(100)
+  description varchar(100)
+}
+
+Table Bassin {
+  id integer [primary key]
+  capacite decimal
+  id_type integer
+  date_creation date
+}
+
+Table Poisson {
+  id integer [primary key]
+  nom_scientifique varchar(100)
+  nom_commun varchar(100)
+  temp_min decimal
+  temp_max decimal
+  ph_min decimal
+  ph_max decimal
+  oxy_min decimal
+  oxy_max decimal
+  croissance decimal
+  croissance_max decimal
+  quantite_aliment decimal
+  taux_mortalite_base decimal
+  espace_occupe decimal
+}
+
+Table Type_Aliment {
+  id integer [primary key]
+  libelle varchar(100)
+}
+
+Table Aliment {
+  id integer [primary key]
+  libelle varchar(100)
+}
+
+Table Poisson_Aliment {
+  id integer [primary key]
+  id_poisson integer
+  id_aliment integer
+  id_type integer
+}
+
+Table Lot_Poisson {
+  id integer [primary key]
+  id_poisson integer
+  quantite_initiale integer
+  quantite_actuelle integer
+  poids_unitaire_initial decimal
+  date_creation date
+  prix_achat_total decimal
+  id_transaction integer
+}
+
+Table Bassin_Poisson {
+  id integer [primary key]
+  id_lot_poisson integer
+  id_bassin integer
+  date_debut date
+  date_fin date
+  statut ENUM('actif', 'stocke', 'vendu')
+}
+
+Table Suivie_Aliment {
+  id integer [primary key]
+  id_bassin_poisson integer
+  date date
+  id_mouvement_stock integer
+}
+
+Table Aliment_Quantite {
+  id integer [primary key]
+  quantite_aliment decimal
+  id_aliment integer
+  id_suivie_aliment integer
+}
+
+Table Suivie_Bassin {
+  id integer [primary key]
+  id_bassin_poisson integer
+  temp decimal
+  ph decimal
+  oxygene decimal
+  date date
+  poids_unitaire_estime decimal
+}
+
+Table Mouvement_Stock_Aliment {
+  id integer [primary key]
+  id_aliment integer
+  quantite_aliment decimal
+  date date
+  Type_Mouvement ENUM('entree', 'sortie')
+  prix_total decimal
+  id_transaction integer
+}
+
+Table Materiel {
+  id integer [primary key]
+  libelle varchar(100)
+  description varchar(255)
+  unite varchar(20)
+  stock_min decimal
+}
+
+Table Mouvement_Stock_Materiel {
+  id integer [primary key]
+  id_materiel integer
+  quantite decimal
+  prix_total decimal
+  date date
+  type_mouvement ENUM('entree', 'sortie')
+  id_transaction integer
+}
+
+Table Poste {
+  id integer [primary key]
+  libelle varchar(100)
+  description varchar(100)
+  Salaire_base decimal
+}
+
+Table Employe {
+  id integer [primary key]
+  nom varchar(100)
+  date_embauche date
+  poste_id integer
+  actif boolean 
+}
+
+Table historiques_salaire {
+  id integer [primary key]
+  employe_id integer
+  date date
+  salaire decimal
+}
+
+Table Prix_Vente {
+  id integer [primary key]
+  id_poisson integer
+  prix_kg decimal
+  date_debut date
+  date_fin date
+}
+
+Table Stock_Poisson {
+  id integer [primary key]
+  id_bassin_poisson integer
+  poids_total decimal
+  date_stockage date
+  taux_mortalite_final decimal
+}
+
+Table Vente {
+  id integer [primary key]
+  client_nom varchar(100)
+  client_telephone varchar(20)
+  client_adresse varchar(255)
+  date_vente date
+  poids_total_vendu decimal
+  prix_total decimal
+  id_transaction integer
+}
+
+Table Vente_Detail {
+  id integer [primary key]
+  id_vente integer
+  id_stock_poisson integer
+  poids_utilise decimal
+  prix_kg decimal
+  prix_total decimal
+}
+
+Table categories_budget {
+  id integer [primary key]
+  libelle varchar(100)
+  type ENUM('gain', 'depense')
+}
+
+Table transactions {
+  id integer [primary key]
+  categorie_id integer
+  montant decimal
+  date date
+  description varchar(255)
+}
+
+Table Transaction_Salaire {
+  id integer [primary key]
+  id_transaction integer
+  id_employe integer
+  salaire_verse decimal
+  date date
+}
+
+Ref: Bassin.id_type > Type_Bassin.id
+Ref: Poisson_Aliment.id_type > Type_Aliment.id
+Ref: Poisson_Aliment.id_aliment > Aliment.id
+Ref: Poisson_Aliment.id_poisson > Poisson.id
+Ref: Lot_Poisson.id_poisson > Poisson.id
+Ref: Bassin_Poisson.id_bassin > Bassin.id
+Ref: Bassin_Poisson.id_lot_poisson > Lot_Poisson.id
+Ref: Suivie_Aliment.id_bassin_poisson > Bassin_Poisson.id
+Ref: Aliment_Quantite.id_suivie_aliment > Suivie_Aliment.id
+Ref: Aliment_Quantite.id_aliment > Aliment.id
+Ref: Suivie_Bassin.id_bassin_poisson > Bassin_Poisson.id
+Ref: Mouvement_Stock_Aliment.id_aliment > Aliment.id
+Ref: Mouvement_Stock_Aliment.id_transaction > transactions.id
+Ref: Mouvement_Stock_Materiel.id_materiel > Materiel.id
+Ref: Mouvement_Stock_Materiel.id_transaction > transactions.id
+Ref: Employe.poste_id > Poste.id
+Ref: historiques_salaire.employe_id > Employe.id
+Ref: Prix_Vente.id_poisson > Poisson.id
+Ref: Stock_Poisson.id_bassin_poisson > Bassin_Poisson.id
+Ref: Vente.id_transaction > transactions.id
+Ref: Vente_Detail.id_vente > Vente.id
+Ref: Vente_Detail.id_stock_poisson > Stock_Poisson.id
+Ref: Lot_Poisson.id_transaction > transactions.id
+Ref: transactions.categorie_id > categories_budget.id
+Ref: Transaction_Salaire.id_transaction > transactions.id
+Ref: Transaction_Salaire.id_employe > Employe.id

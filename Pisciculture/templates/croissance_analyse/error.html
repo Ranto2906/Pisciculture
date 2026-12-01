@@ -1,0 +1,38 @@
+{% extends 'base_modern.html' %}
+{% load static %}
+
+{% block title %}Erreur - Analyse de Croissance{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        Erreur lors de l'Analyse de Croissance
+                    </h5>
+                </div>
+                <div class="card-body text-center">
+                    <i class="fas fa-chart-line fa-3x text-muted mb-3"></i>
+                    <h4 class="text-muted mb-3">{{ error }}</h4>
+                    <p class="text-muted mb-4">
+                        Impossible de générer l'analyse de croissance pour ce bassin.
+                    </p>
+                    <div class="d-flex justify-content-center gap-2">
+                        <a href="{% url 'croissance_analyse_dashboard' %}" class="btn btn-primary">
+                            <i class="fas fa-arrow-left me-2"></i>
+                            Retour au Dashboard
+                        </a>
+                        <a href="{% url 'suiviebassin_list' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-list me-2"></i>
+                            Voir les Suivis
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 

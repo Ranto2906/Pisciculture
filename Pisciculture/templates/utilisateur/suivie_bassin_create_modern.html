@@ -1,0 +1,572 @@
+{% extends 'base_utilisateur.html' %}
+{% load static %}
+
+{% block title %}Nouveau Suivi de Bassin - Gestion Pisciculture{% endblock %}
+
+{% block page_title %}Nouveau Suivi de Bassin{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header avec navigation -->
+    <div class="row mb-4 fade-in">
+        <div class="col-12">
+            <div class="card bg-gradient-success text-white shadow-lg">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h1 class="mb-2 display-6">
+                                <i class="fas fa-chart-line me-3"></i>
+                                Nouveau Suivi de Bassin
+                            </h1>
+                            <p class="mb-0 opacity-75 fs-5">
+                                Enregistrer les paramètres physico-chimiques d'un bassin
+                            </p>
+                        </div>
+                        <div class="d-flex gap-3">
+                            <a href="{% url 'suiviebassin_list' %}" class="btn btn-light btn-lg">
+                                <i class="fas fa-list me-2"></i>
+                                Liste des Suivis
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mode rapide -->
+    <div class="row mb-4 fade-in" style="animation-delay: 0.1s;">
+        <div class="col-12">
+            <div class="card shadow-lg border-0">
+                <div class="card-body p-4">
+                    <div class="quick-mode text-center">
+                        <h5 class="text-primary mb-3">
+                            <i class="fas fa-bolt me-2"></i>Mode Mesure Rapide
+                        </h5>
+                        <p class="text-muted mb-3">Pour les mesures quotidiennes, utilisez le formulaire simplifié ci-dessous</p>
+                        <button type="button" class="btn btn-primary" onclick="toggleQuickMode()">
+                            <i class="fas fa-toggle-on me-2"></i>Activer le mode rapide
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Barre de progression -->
+    <div class="row mb-4 fade-in" style="animation-delay: 0.2s;">
+        <div class="col-12">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressBar" style="width: 25%;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Formulaire en étapes -->
+    <form id="mesureForm" method="POST">
+        {% csrf_token %}
+        
+        <!-- Étape 1: Sélection du bassin -->
+        <div class="step-container" id="step1">
+            <div class="step-header">
+                <span class="step-number">1</span>
+                <span class="step-title">Sélection du Bassin</span>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-8 mx-auto">
+                    <div class="form-group">
+                        <label for="bassin_poisson" class="form-label fw-bold">
+                            <i class="fas fa-water me-2"></i>Bassin à Mesurer
+                        </label>
+                        <select id="bassin_poisson" name="bassin_poisson" class="form-select form-select-lg" required>
+                            <option value="">Sélectionnez un bassin...</option>
+                            {% for bassin in bassins_actifs %}
+                                <option value="{{ bassin.id }}">
+                                    Bassin {{ bassin.id_bassin.id }} - {{ bassin.id_lot_poisson.id_poisson.nom_commun }}
+                                    ({{ bassin.id_lot_poisson.quantite_actuelle }} poissons)
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div id="bassin-info" class="bassin-info" style="display: none;">
+                        <h6 class="fw-bold mb-3">Informations du Bassin</h6>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <p><strong>Espèce:</strong> <span id="espece-info">-</span></p>
+                                <p><strong>Quantité actuelle:</strong> <span id="quantite-info">-</span></p>
+                            </div>
+                            <div class="col-md-6">
+                                <p><strong>Température optimale:</strong> <span id="temp-opt">-</span></p>
+                                <p><strong>pH optimal:</strong> <span id="ph-opt">-</span></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="text-center mt-4">
+                <button type="button" class="btn btn-step" onclick="nextStep()" id="btn-next-1" disabled>
+                    Suivant <i class="fas fa-arrow-right"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Étape 2: Mesures physico-chimiques -->
+        <div class="step-container" id="step2" style="display: none;">
+            <div class="step-header">
+                <span class="step-number">2</span>
+                <span class="step-title">Mesures Physico-Chimiques</span>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-8 mx-auto">
+                    <div class="row g-4">
+                        <div class="col-md-4">
+                            <div class="parametre-input">
+                                <label class="parametre-label">Température (°C)</label>
+                                <input type="number" step="0.1" name="temp" class="form-control" required>
+                                <div class="zone-optimale">
+                                    <span class="min">Min: <span id="temp-min">-</span></span>
+                                    <span class="optimal">Optimal</span>
+                                    <span class="max">Max: <span id="temp-max">-</span></span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-4">
+                            <div class="parametre-input">
+                                <label class="parametre-label">pH</label>
+                                <input type="number" step="0.1" name="ph" class="form-control" required>
+                                <div class="zone-optimale">
+                                    <span class="min">Min: <span id="ph-min">-</span></span>
+                                    <span class="optimal">Optimal</span>
+                                    <span class="max">Max: <span id="ph-max">-</span></span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-4">
+                            <div class="parametre-input">
+                                <label class="parametre-label">Oxygène (mg/L)</label>
+                                <input type="number" step="0.1" name="oxygene" class="form-control" required>
+                                <div class="zone-optimale">
+                                    <span class="min">Min: <span id="oxy-min">-</span></span>
+                                    <span class="optimal">Optimal</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="text-center mt-4">
+                <button type="button" class="btn btn-outline-secondary me-2" onclick="prevStep()">
+                    <i class="fas fa-arrow-left"></i> Précédent
+                </button>
+                <button type="button" class="btn btn-step" onclick="nextStep()" id="btn-next-2">
+                    Suivant <i class="fas fa-arrow-right"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Étape 3: Poids et mortalité -->
+        <div class="step-container" id="step3" style="display: none;">
+            <div class="step-header">
+                <span class="step-number">3</span>
+                <span class="step-title">Poids et Mortalité</span>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-8 mx-auto">
+                    <div class="row g-4">
+                        <div class="col-md-4">
+                            <div class="parametre-input">
+                                <label class="parametre-label">Poids Réel (g) - Optionnel</label>
+                                <input type="number" step="0.1" name="poids_reel" class="form-control">
+                                <small class="text-muted">Laissez vide pour utiliser le poids estimé</small>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-4">
+                            <div class="parametre-input">
+                                <label class="parametre-label">Poids Estimé (g)</label>
+                                <input type="number" id="poids_estime" class="form-control" readonly>
+                                <small class="text-muted">Calculé automatiquement</small>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-4">
+                            <div class="parametre-input">
+                                <label class="parametre-label">Nombre de Morts</label>
+                                <input type="number" name="nombre_mort" value="0" class="form-control" required>
+                                <small class="text-muted">Nombre de poissons morts depuis la dernière mesure</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4">
+                        <div class="form-group">
+                            <label for="observations" class="form-label fw-bold">
+                                <i class="fas fa-comment me-2"></i>Observations
+                            </label>
+                            <textarea name="observations" id="observations" class="form-control" rows="3" 
+                                      placeholder="Observations particulières (comportement, couleur, etc.)"></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="text-center mt-4">
+                <button type="button" class="btn btn-outline-secondary me-2" onclick="prevStep()">
+                    <i class="fas fa-arrow-left"></i> Précédent
+                </button>
+                <button type="submit" class="btn btn-success btn-lg">
+                    <i class="fas fa-save me-2"></i>Enregistrer la Mesure
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Modal de confirmation -->
+<div class="modal fade" id="confirmationModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Mesure Enregistrée</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div id="alertes-container"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fermer</button>
+                <a href="{% url 'suiviebassin_list' %}" class="btn btn-primary">Voir la Liste</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentStep = 1;
+let quickMode = false;
+
+function toggleQuickMode() {
+    quickMode = !quickMode;
+    const btn = event.target;
+    if (quickMode) {
+        btn.innerHTML = '<i class="fas fa-toggle-off me-2"></i>Désactiver le mode rapide';
+        btn.classList.remove('btn-primary');
+        btn.classList.add('btn-warning');
+    } else {
+        btn.innerHTML = '<i class="fas fa-toggle-on me-2"></i>Activer le mode rapide';
+        btn.classList.remove('btn-warning');
+        btn.classList.add('btn-primary');
+    }
+}
+
+function updateProgress() {
+    const progress = (currentStep / 3) * 100;
+    document.getElementById('progressBar').style.width = progress + '%';
+}
+
+function showStep(step) {
+    document.querySelectorAll('.step-container').forEach(container => {
+        container.style.display = 'none';
+    });
+    document.getElementById('step' + step).style.display = 'block';
+    updateProgress();
+}
+
+function nextStep() {
+    if (currentStep < 3) {
+        currentStep++;
+        showStep(currentStep);
+    }
+}
+
+function prevStep() {
+    if (currentStep > 1) {
+        currentStep--;
+        showStep(currentStep);
+    }
+}
+
+// Gestion de la sélection du bassin
+document.getElementById('bassin_poisson').addEventListener('change', function() {
+    const bassinId = this.value;
+    const btnNext = document.getElementById('btn-next-1');
+    
+    if (bassinId) {
+        btnNext.disabled = false;
+        
+        // Récupérer les informations du bassin sélectionné
+        const selectedOption = this.options[this.selectedIndex];
+        const bassinInfo = selectedOption.text;
+        
+        // Afficher les informations du bassin
+        document.getElementById('bassin-info').style.display = 'block';
+        document.getElementById('espece-info').textContent = bassinInfo.split(' - ')[1];
+        document.getElementById('quantite-info').textContent = bassinInfo.match(/\((\d+) poissons\)/)[1];
+        
+        // Charger les données du bassin et calculer le poids estimé
+        fetch(`/api/bassin-quantite/${bassinId}/`)
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('quantite-info').textContent = data.quantite_actuelle;
+                
+                // Calculer et afficher le poids estimé
+                if (data.poids_unitaire_initial && data.croissance_moyenne_journaliere && data.jours_ecoules) {
+                    const poidsEstime = data.poids_unitaire_initial + (data.jours_ecoules * data.croissance_moyenne_journaliere);
+                    document.getElementById('poids_estime').value = poidsEstime.toFixed(2);
+                }
+            });
+        
+        // Ici vous pourriez faire un appel AJAX pour récupérer les paramètres optimaux
+        // Pour l'instant, on utilise des valeurs par défaut
+        document.getElementById('temp-min').textContent = '20';
+        document.getElementById('temp-max').textContent = '30';
+        document.getElementById('ph-min').textContent = '6.5';
+        document.getElementById('ph-max').textContent = '8.5';
+        document.getElementById('oxy-min').textContent = '5.0';
+    } else {
+        btnNext.disabled = true;
+        document.getElementById('bassin-info').style.display = 'none';
+    }
+});
+
+// Gestion du formulaire
+document.getElementById('mesureForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData(this);
+    
+    fetch('', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Afficher les alertes dans le modal
+            const alertesContainer = document.getElementById('alertes-container');
+            alertesContainer.innerHTML = `
+                <div class="alert alert-success">
+                    <i class="fas fa-check-circle me-2"></i>${data.message}
+                </div>
+            `;
+            
+            if (data.alertes && data.alertes.length > 0) {
+                data.alertes.forEach(alerte => {
+                    alertesContainer.innerHTML += `
+                        <div class="alert alert-warning">
+                            <i class="fas fa-exclamation-triangle me-2"></i>${alerte}
+                        </div>
+                    `;
+                });
+            }
+            
+            // Afficher le modal
+            const modal = new bootstrap.Modal(document.getElementById('confirmationModal'));
+            modal.show();
+        } else {
+            alert('Erreur: ' + data.message);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Une erreur est survenue lors de l\'enregistrement.');
+    });
+});
+
+// Validation des champs
+document.querySelectorAll('input[required]').forEach(input => {
+    input.addEventListener('input', function() {
+        const step = this.closest('.step-container').id.replace('step', '');
+        const btnNext = document.getElementById('btn-next-' + step);
+        
+        if (btnNext) {
+            const requiredFields = this.closest('.step-container').querySelectorAll('input[required]');
+            const filledFields = Array.from(requiredFields).filter(field => field.value.trim() !== '');
+            btnNext.disabled = filledFields.length < requiredFields.length;
+        }
+    });
+});
+</script>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* Animations personnalisées */
+    .fade-in {
+        animation: fadeInUp 0.6s ease-out forwards;
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    
+    @keyframes fadeInUp {
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    /* Styles pour les étapes */
+    .step-container {
+        background: white;
+        border-radius: 1rem;
+        padding: 2rem;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+    
+    .step-header {
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+    
+    .step-number {
+        display: inline-block;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        color: white;
+        text-align: center;
+        line-height: 40px;
+        font-weight: bold;
+        margin-right: 1rem;
+    }
+    
+    .step-title {
+        font-size: 1.5rem;
+        font-weight: bold;
+        color: #333;
+    }
+    
+    .bassin-info {
+        background: #f8f9fa;
+        border-radius: 0.75rem;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+    }
+    
+    .parametre-input {
+        position: relative;
+        margin-bottom: 1.5rem;
+    }
+    
+    .parametre-input input {
+        font-size: 1.1rem;
+        padding: 1rem;
+        border-radius: 0.75rem;
+        border: 2px solid #e9ecef;
+        transition: all 0.3s;
+    }
+    
+    .parametre-input input:focus {
+        border-color: #11998e;
+        box-shadow: 0 0 0 0.2rem rgba(17, 153, 142, 0.25);
+    }
+    
+    .parametre-label {
+        position: absolute;
+        top: -10px;
+        left: 15px;
+        background: white;
+        padding: 0 10px;
+        font-size: 0.9rem;
+        color: #666;
+        font-weight: bold;
+    }
+    
+    .zone-optimale {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 5px;
+        font-size: 0.8rem;
+        color: #666;
+    }
+    
+    .zone-optimale .min {
+        color: #dc3545;
+    }
+    
+    .zone-optimale .max {
+        color: #dc3545;
+    }
+    
+    .zone-optimale .optimal {
+        color: #28a745;
+    }
+    
+    .btn-step {
+        background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        color: white;
+        padding: 12px 30px;
+        border-radius: 25px;
+        border: none;
+        font-weight: bold;
+        transition: all 0.3s;
+    }
+    
+    .btn-step:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        color: white;
+    }
+    
+    .btn-step:disabled {
+        background: #6c757d;
+        transform: none;
+        box-shadow: none;
+    }
+    
+    .progress-bar {
+        height: 8px;
+        background: #e9ecef;
+        border-radius: 4px;
+        overflow: hidden;
+        margin-bottom: 1.5rem;
+    }
+    
+    .progress-fill {
+        height: 100%;
+        background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        transition: width 0.3s;
+    }
+    
+    .quick-mode {
+        background: #e3f2fd;
+        border: 2px dashed #2196f3;
+        border-radius: 0.75rem;
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+        text-align: center;
+    }
+    
+    .quick-mode h5 {
+        color: #1976d2;
+        margin-bottom: 1rem;
+    }
+    
+    /* Responsive */
+    @media (max-width: 768px) {
+        .step-container {
+            padding: 1.5rem;
+        }
+        
+        .btn-lg {
+            padding: 0.75rem 1.5rem;
+            font-size: 1rem;
+        }
+    }
+</style>
+{% endblock %} 

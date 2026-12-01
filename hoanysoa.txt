@@ -1,0 +1,222 @@
+.2 Périmètre Fonctionnel
+Gestion des bassins et paramètres environnementaux
+Suivi des stocks de poissons avec rotation FIFO
+Gestion des aliments avec validation des mouvements
+Monitoring en temps réel des paramètres de qualité d'eau
+Gestion financière complète avec traçabilité
+Gestion du personnel et des ressources humaines
+Système de vente intégré avec gestion des prix
+��️ 2. ARCHITECTURE TECHNIQUE
+2.1 Technologies Utilisées
+Backend : Django 4.x (Python)
+Base de données : PostgreSQL
+Frontend : HTML5, CSS3, JavaScript, Bootstrap 5
+Authentification : Django Auth System
+Interface : Templates Django avec design moderne
+2.2 Structure de la Base de Données
+Apply
+�� 3. FONCTIONNALITÉS DÉTAILLÉES
+3.1 Gestion des Bassins et Infrastructure
+3.1.1 Types de Bassins
+Fonctionnalités :
+Création/modification des types de bassins
+Définition des caractéristiques spécifiques
+Gestion des capacités et paramètres optimaux
+3.1.2 Bassins Physiques
+Fonctionnalités :
+Enregistrement des bassins avec capacités
+Association aux types de bassins
+Suivi de l'état et de l'occupation
+Historique des utilisations
+3.2 Gestion des Poissons et Espèces
+3.2.1 Référentiel des Espèces
+Paramètres biologiques :
+Températures optimales (min/max)
+Paramètres pH (min/max)
+Niveaux d'oxygène (min/max)
+Taux de croissance moyen et maximal
+Quantité d'aliment par kg de poisson
+Taux de mortalité de base
+3.2.2 Gestion des Lots
+Fonctionnalités :
+Création de lots avec quantités initiales
+Suivi des quantités actuelles
+Calcul automatique des poids unitaires
+Traçabilité des achats avec transactions
+3.3 Système d'Alimentation Intelligent
+3.3.1 Gestion des Aliments
+Types d'aliments : Classification par catégories
+Aliments spécifiques : Définition des caractéristiques
+Associations Poisson-Aliment : Compatibilités par espèce
+3.3.2 Mouvements de Stock avec Validation
+Achats d'aliments :
+Demande par utilisateur
+Validation par administrateur
+Traçabilité complète des transactions
+Sorties d'aliments :
+Demande de consommation
+Validation administrative
+Lien avec le suivi alimentaire
+3.3.3 Suivi Alimentaire
+Enregistrement des nourrissages :
+Date et heure de distribution
+Quantités par type d'aliment
+Employé responsable
+Lien avec les mouvements de stock
+3.4 Monitoring et Suivi Environnemental
+3.4.1 Suivi des Paramètres de Bassin
+Mesures enregistrées :
+Température de l'eau (°C)
+pH de l'eau
+Oxygène dissous (mg/L)
+Poids unitaire réel et estimé
+Nombre de poissons morts
+3.4.2 Tableaux de Bord Interactifs
+Visualisations :
+Évolution temporelle des paramètres
+Graphiques de tendances
+Alertes automatiques
+Comparaison avec les seuils optimaux
+3.5 Gestion des Stocks FIFO
+3.5.1 Système de Stockage
+Principe FIFO : First In, First Out
+Rotation automatique des stocks
+Calcul des poids disponibles par bassin
+Gestion des taux de mortalité
+3.5.2 Tableau de Bord des Stocks
+Statistiques en temps réel :
+Total des stocks disponibles
+Répartition par espèce
+Stocks anciens (>30 jours)
+Alertes de rotation
+3.6 Gestion Financière Intégrée
+3.6.1 Système de Transactions
+Catégorisation : Gains et dépenses
+Traçabilité complète : Toutes les opérations
+Liaison automatique avec les mouvements
+3.6.2 Gestion des Prix de Vente
+Prix par espèce et par période
+Historique des évolutions
+Calcul automatique des montants
+3.7 Gestion des Ressources Humaines
+3.7.1 Gestion des Postes
+Définition des postes avec descriptions
+Salaires de base par poste
+Évolutions de carrière
+3.7.2 Gestion des Employés
+Enregistrement des employés avec codes uniques
+Historique des salaires
+Suivi de l'activité
+Traçabilité des responsabilités
+3.8 Système de Ventes
+3.8.1 Gestion des Ventes
+Ventes depuis stock ou bassin
+Enregistrement des clients
+Calcul automatique des prix
+Génération des transactions
+3.8.2 Détails des Ventes
+Traçabilité complète des produits vendus
+Prix unitaires et totaux
+Liaison avec les stocks
+🔐 4. SÉCURITÉ ET ACCÈS
+4.1 Système d'Authentification
+Deux niveaux d'utilisateurs :
+Administrateur : Accès complet
+Utilisateur : Accès limité aux opérations courantes
+4.2 Contrôle d'Accès
+Décorateurs de permission :
+@admin_required pour les fonctions administratives
+@utilisateur_required pour les opérations utilisateur
+@role_required pour des permissions spécifiques
+4.3 Pages d'Erreur
+Gestion des erreurs :
+Page d'accès refusé (403)
+Page non trouvée (404)
+Erreur serveur (500)
+🎨 5. INTERFACE UTILISATEUR
+5.1 Design Moderne
+Thème cohérent avec couleurs professionnelles
+Interface responsive adaptée à tous les écrans
+Animations fluides pour une meilleure UX
+Icônes Font Awesome pour la lisibilité
+5.2 Templates Spécialisés
+Templates admin : Interface complète pour la gestion
+Templates utilisateur : Interface simplifiée pour les opérations
+Templates modernes : Design contemporain avec gradients
+5.3 Composants Interactifs
+Modales Bootstrap pour les confirmations
+Graphiques dynamiques pour les données
+Formulaires intelligents avec validation
+Tableaux de bord avec statistiques en temps réel
+�� 6. FONCTIONNALITÉS AVANCÉES
+6.1 Suggestions d'Alimentation Intelligentes
+Analyse des conditions de bassin
+Recommandations basées sur l'âge des poissons
+Optimisation des rations alimentaires
+Prévention des problèmes de santé
+6.2 API REST
+Endpoints pour les données de bassins
+Données JSON pour les graphiques
+Intégration avec des systèmes externes
+6.3 Export de Données
+Export CSV des données de suivi
+Rapports personnalisables
+Traçabilité complète des opérations
+🔄 7. WORKFLOWS MÉTIER
+7.1 Cycle de Production
+Création des bassins et définition des types
+Enregistrement des espèces et paramètres
+Achat et mise en bassin des lots
+Suivi quotidien des paramètres
+Nourrissage avec validation
+Monitoring des croissances
+Stockage en FIFO
+Vente avec traçabilité
+7.2 Workflow de Validation
+Demande par utilisateur
+Validation par administrateur
+Exécution de l'opération
+Traçabilité complète
+📈 8. MÉTRIQUES ET KPIs
+8.1 Indicateurs de Production
+Taux de survie par lot
+Croissance moyenne par espèce
+Efficacité alimentaire (FCR)
+Productivité par bassin
+8.2 Indicateurs Financiers
+Coût de production par kg
+Marge bénéficiaire par espèce
+ROI des investissements
+Cash-flow en temps réel
+8.3 Indicateurs Qualité
+Conformité des paramètres
+Taux de mortalité vs objectifs
+Qualité des produits finis
+Satisfaction client
+🚀 9. ÉVOLUTIONS FUTURES
+9.1 Fonctionnalités Prévues
+Application mobile pour le terrain
+Capteurs IoT pour l'automatisation
+Intelligence artificielle pour les prédictions
+Intégration avec des systèmes ERP
+9.2 Améliorations Techniques
+Performance optimisée
+Sécurité renforcée
+Interface encore plus intuitive
+API étendue
+📋 10. LIVRABLES
+10.1 Code Source
+Application Django complète
+Base de données PostgreSQL
+Templates HTML/CSS/JS
+Documentation technique
+10.2 Documentation
+Manuel utilisateur détaillé
+Guide d'installation et déploiement
+Documentation API complète
+Procédures de maintenance
+10.3 Tests et Validation
+Tests unitaires complets
+Tests d'intégration des workflows
+Tests de performance et charge
+Validation métier complète

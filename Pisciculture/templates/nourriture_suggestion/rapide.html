@@ -1,0 +1,266 @@
+{% extends 'base_modern.html' %}
+{% load static %}
+
+{% block title %}Suggestion Rapide de Nourriture{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1 class="mb-0">
+            <i class="fas fa-magic me-2"></i>Suggestion Rapide de Nourriture
+        </h1>
+        <p class="text-muted mb-0">Obtenez des recommandations instantanées pour l'alimentation</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-search me-2"></i>Sélectionner un Bassin
+                </h5>
+            </div>
+            <div class="card-body">
+                <form id="suggestionForm">
+                    <div class="mb-3">
+                        <label for="bassin_poisson_id" class="form-label">Bassin</label>
+                        <select class="form-select" id="bassin_poisson_id" name="bassin_poisson_id" required>
+                            <option value="">Sélectionner un bassin...</option>
+                            {% for bassin in bassins_actifs %}
+                            <option value="{{ bassin.id }}">
+                                Bassin {{ bassin.id_bassin.id }} - {{ bassin.id_lot_poisson.id_poisson.nom_commun }}
+                                ({{ bassin.id_lot_poisson.quantite_actuelle }} poissons)
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-lightbulb me-2"></i>Générer Suggestion
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-info-circle me-2"></i>Informations
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <h6><i class="fas fa-lightbulb me-2"></i>Comment ça marche ?</h6>
+                    <ul class="mb-0">
+                        <li>Sélectionnez un bassin actif</li>
+                        <li>Le système analyse l'état du bassin</li>
+                        <li>Calcule les besoins alimentaires</li>
+                        <li>Vérifie les stocks disponibles</li>
+                        <li>Génère des recommandations personnalisées</li>
+                    </ul>
+                </div>
+                
+                <div class="alert alert-warning">
+                    <h6><i class="fas fa-exclamation-triangle me-2"></i>Facteurs pris en compte :</h6>
+                    <ul class="mb-0">
+                        <li>Température de l'eau</li>
+                        <li>Âge des poissons</li>
+                        <li>État de santé du bassin</li>
+                        <li>Stock d'aliments disponible</li>
+                        <li>Compatibilité espèce/aliment</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Résultat de la suggestion -->
+<div id="resultatSuggestion" class="row mt-4" style="display: none;">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-chart-bar me-2"></i>Résultat de la Suggestion
+                </h5>
+            </div>
+            <div class="card-body">
+                <div id="suggestionContent">
+                    <!-- Le contenu sera injecté ici via JavaScript -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Actions rapides -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-bolt me-2"></i>Actions Rapides
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <a href="{% url 'suggestion_nourriture_dashboard' %}" class="btn btn-primary w-100">
+                            <i class="fas fa-tachometer-alt me-2"></i>Dashboard Complet
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="{% url 'sortiealiment_create' %}" class="btn btn-success w-100">
+                            <i class="fas fa-plus me-2"></i>Demander Aliments
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="{% url 'aliment_list' %}" class="btn btn-info w-100">
+                            <i class="fas fa-boxes me-2"></i>Gérer Stocks
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="{% url 'suiviebassin_create' %}" class="btn btn-warning w-100">
+                            <i class="fas fa-clipboard-list me-2"></i>Nouveau Suivi
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('suggestionForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const bassinId = document.getElementById('bassin_poisson_id').value;
+    if (!bassinId) {
+        alert('Veuillez sélectionner un bassin');
+        return;
+    }
+    
+    // Afficher le loader
+    const submitBtn = this.querySelector('button[type="submit"]');
+    const originalText = submitBtn.innerHTML;
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Génération...';
+    submitBtn.disabled = true;
+    
+    // Faire la requête AJAX
+    fetch('{% url "suggestion_nourriture_rapide" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        },
+        body: new URLSearchParams({
+            'bassin_poisson_id': bassinId
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            afficherSuggestion(data.suggestion);
+        } else {
+            alert('Erreur: ' + data.error);
+        }
+    })
+    .catch(error => {
+        console.error('Erreur:', error);
+        alert('Erreur lors de la génération de la suggestion');
+    })
+    .finally(() => {
+        submitBtn.innerHTML = originalText;
+        submitBtn.disabled = false;
+    });
+});
+
+function afficherSuggestion(suggestion) {
+    const resultatDiv = document.getElementById('resultatSuggestion');
+    const contentDiv = document.getElementById('suggestionContent');
+    
+    let html = `
+        <div class="row">
+            <div class="col-md-6">
+                <h6><i class="fas fa-info-circle me-2"></i>Informations du Bassin</h6>
+                <div class="alert alert-info">
+                    <strong>Bassin ${suggestion.bassin_id}</strong><br>
+                    <strong>Espèce:</strong> ${suggestion.poisson}<br>
+                    <strong>Quantité:</strong> ${suggestion.quantite_poissons} poissons<br>
+                    <strong>Besoin quotidien:</strong> ${suggestion.besoin_quotidien} kg<br>
+                    <strong>Fréquence:</strong> ${suggestion.frequence} repas/jour
+                </div>
+            </div>
+            <div class="col-md-6">
+                <h6><i class="fas fa-lightbulb me-2"></i>Recommandations</h6>
+    `;
+    
+    if (suggestion.recommandations && suggestion.recommandations.length > 0) {
+        html += '<div class="list-group">';
+        suggestion.recommandations.forEach(rec => {
+            html += `
+                <div class="list-group-item d-flex justify-content-between align-items-center">
+                    <div>
+                        <strong>${rec.aliment_nom}</strong><br>
+                        <small class="text-muted">${rec.type_aliment}</small>
+                    </div>
+                    <span class="badge badge-primary">${rec.quantite_kg} kg</span>
+                </div>
+            `;
+        });
+        html += '</div>';
+    } else {
+        html += '<div class="alert alert-warning">Aucune recommandation possible</div>';
+    }
+    
+    html += '</div>';
+    
+    // Alertes
+    if (suggestion.alertes && suggestion.alertes.length > 0) {
+        html += '<div class="mt-3"><h6><i class="fas fa-exclamation-triangle me-2"></i>Alertes</h6>';
+        suggestion.alertes.forEach(alerte => {
+            html += `
+                <div class="alert alert-${alerte.niveau === 'critique' ? 'danger' : 'warning'}">
+                    <i class="fas fa-exclamation-circle me-2"></i>${alerte.message}
+                </div>
+            `;
+        });
+        html += '</div>';
+    }
+    
+    // Actions
+    html += `
+        <div class="mt-3">
+            <div class="d-flex gap-2">
+                <a href="{% url 'sortiealiment_create' %}?bassin=${suggestion.bassin_id}" class="btn btn-success">
+                    <i class="fas fa-plus me-2"></i>Demander Aliments
+                </a>
+                <a href="{% url 'suggestion_nourriture_bassin' %}${suggestion.bassin_id}/" class="btn btn-primary">
+                    <i class="fas fa-eye me-2"></i>Voir Détails
+                </a>
+            </div>
+        </div>
+    `;
+    
+    contentDiv.innerHTML = html;
+    resultatDiv.style.display = 'block';
+    
+    // Scroll vers le résultat
+    resultatDiv.scrollIntoView({ behavior: 'smooth' });
+}
+
+// Ajouter le token CSRF
+document.addEventListener('DOMContentLoaded', function() {
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]');
+    if (!csrfToken) {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = 'csrfmiddlewaretoken';
+        input.value = '{{ csrf_token }}';
+        document.getElementById('suggestionForm').appendChild(input);
+    }
+});
+</script>
+{% endblock %} 

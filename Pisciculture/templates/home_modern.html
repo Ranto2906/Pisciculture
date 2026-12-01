@@ -1,0 +1,287 @@
+{% extends 'base_modern.html' %}
+{% load static %}
+
+{% block title %}Accueil - Gestion Pisciculture{% endblock %}
+
+{% block page_title %}Bienvenue dans votre système de gestion piscicole{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Hero Section -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-gradient-primary text-white">
+                <div class="card-body text-center py-5">
+                    <h1 class="display-4 mb-3">
+                        <i class="fas fa-fish me-3"></i>
+                        Gestion Pisciculture
+                    </h1>
+                    <p class="lead mb-4">
+                        Système complet de gestion pour votre exploitation piscicole
+                    </p>
+                    {% if not user.is_authenticated %}
+                    <div class="d-flex justify-content-center gap-3">
+                        <a href="{% url 'login' %}" class="btn btn-light btn-lg">
+                            <i class="fas fa-sign-in-alt me-2"></i>Se connecter
+                        </a>
+                        <a href="{% url 'inscription' %}" class="btn btn-outline-light btn-lg">
+                            <i class="fas fa-user-plus me-2"></i>S'inscrire
+                        </a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if user.is_authenticated %}
+    <!-- Dashboard rapide pour utilisateurs connectés -->
+    <div class="row g-4">
+        <!-- Statistiques rapides -->
+        <div class="col-12">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <div class="card text-center h-100">
+                        <div class="card-body">
+                            <i class="fas fa-water fa-3x text-primary mb-3"></i>
+                            <h4 class="card-title">Bassins</h4>
+                            <p class="card-text">Gérez vos bassins et leur occupation</p>
+                            <a href="{% url 'bassin_list' %}" class="btn btn-primary">
+                                <i class="fas fa-list me-1"></i>Voir les bassins
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-3">
+                    <div class="card text-center h-100">
+                        <div class="card-body">
+                            <i class="fas fa-fish fa-3x text-success mb-3"></i>
+                            <h4 class="card-title">Poissons</h4>
+                            <p class="card-text">Suivez vos stocks de poissons</p>
+                            <a href="{% url 'poisson_list' %}" class="btn btn-success">
+                                <i class="fas fa-list me-1"></i>Voir les poissons
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-3">
+                    <div class="card text-center h-100">
+                        <div class="card-body">
+                            <i class="fas fa-utensils fa-3x text-warning mb-3"></i>
+                            <h4 class="card-title">Aliments</h4>
+                            <p class="card-text">Gérez vos stocks d'aliments</p>
+                            <a href="{% url 'aliment_list' %}" class="btn btn-warning">
+                                <i class="fas fa-list me-1"></i>Voir les aliments
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-3">
+                    <div class="card text-center h-100">
+                        <div class="card-body">
+                            <i class="fas fa-chart-line fa-3x text-info mb-3"></i>
+                            <h4 class="card-title">Suivi</h4>
+                            <p class="card-text">Surveillez vos bassins</p>
+                            <a href="{% url 'suiviebassin_dashboard' %}" class="btn btn-info">
+                                <i class="fas fa-chart-bar me-1"></i>Voir le suivi
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Actions rapides -->
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-light">
+                    <h5 class="mb-0"><i class="fas fa-bolt me-2"></i>Actions Rapides</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <a href="{% url 'bassinpoisson_create' %}" class="btn btn-primary w-100 h-100 d-flex flex-column justify-content-center align-items-center p-4">
+                                <i class="fas fa-exchange-alt fa-2x mb-2"></i>
+                                <span>Assigner un lot de poissons</span>
+                            </a>
+                        </div>
+                        <div class="col-md-4">
+                            <a href="{% url 'suiviebassin_create' %}" class="btn btn-info w-100 h-100 d-flex flex-column justify-content-center align-items-center p-4">
+                                <i class="fas fa-chart-line fa-2x mb-2"></i>
+                                <span>Nouvelle mesure de suivi</span>
+                            </a>
+                        </div>
+                        <div class="col-md-4">
+                            <a href="{% url 'achataliment_create' %}" class="btn btn-warning w-100 h-100 d-flex flex-column justify-content-center align-items-center p-4">
+                                <i class="fas fa-shopping-cart fa-2x mb-2"></i>
+                                <span>Acheter des aliments</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Informations système -->
+        <div class="col-12">
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <div class="card h-100">
+                        <div class="card-header bg-success text-white">
+                            <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>Informations Système</h5>
+                        </div>
+                        <div class="card-body">
+                            <ul class="list-unstyled">
+                                <li class="mb-2">
+                                    <i class="fas fa-check-circle text-success me-2"></i>
+                                    Système de gestion complet
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-check-circle text-success me-2"></i>
+                                    Suivi en temps réel des bassins
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-check-circle text-success me-2"></i>
+                                    Gestion des stocks d'aliments
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-check-circle text-success me-2"></i>
+                                    Rapports et analyses
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="col-md-6">
+                    <div class="card h-100">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0"><i class="fas fa-lightbulb me-2"></i>Conseils d'utilisation</h5>
+                        </div>
+                        <div class="card-body">
+                            <ul class="list-unstyled">
+                                <li class="mb-2">
+                                    <i class="fas fa-arrow-right text-primary me-2"></i>
+                                    Commencez par créer vos bassins
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-arrow-right text-primary me-2"></i>
+                                    Ajoutez vos types de poissons
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-arrow-right text-primary me-2"></i>
+                                    Créez des lots de poissons
+                                </li>
+                                <li class="mb-2">
+                                    <i class="fas fa-arrow-right text-primary me-2"></i>
+                                    Assignez les lots aux bassins
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <!-- Contenu pour visiteurs non connectés -->
+    <div class="row g-4">
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-star me-2"></i>Fonctionnalités principales</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="list-unstyled">
+                        <li class="mb-3">
+                            <i class="fas fa-water text-primary me-2"></i>
+                            <strong>Gestion des bassins :</strong> Créez et gérez vos bassins de pisciculture
+                        </li>
+                        <li class="mb-3">
+                            <i class="fas fa-fish text-success me-2"></i>
+                            <strong>Suivi des poissons :</strong> Suivez vos stocks et lots de poissons
+                        </li>
+                        <li class="mb-3">
+                            <i class="fas fa-utensils text-warning me-2"></i>
+                            <strong>Gestion des aliments :</strong> Gérez vos stocks d'aliments
+                        </li>
+                        <li class="mb-3">
+                            <i class="fas fa-chart-line text-info me-2"></i>
+                            <strong>Monitoring :</strong> Surveillez la santé de vos bassins
+                        </li>
+                        <li class="mb-3">
+                            <i class="fas fa-coins text-dark me-2"></i>
+                            <strong>Gestion financière :</strong> Suivez vos dépenses et revenus
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="fas fa-shield-alt me-2"></i>Avantages du système</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="list-unstyled">
+                        <li class="mb-3">
+                            <i class="fas fa-check-circle text-success me-2"></i>
+                            <strong>Interface intuitive :</strong> Navigation simple et efficace
+                        </li>
+                        <li class="mb-3">
+                            <i class="fas fa-check-circle text-success me-2"></i>
+                            <strong>Données en temps réel :</strong> Accès instantané aux informations
+                        </li>
+                        <li class="mb-3">
+                            <i class="fas fa-check-circle text-success me-2"></i>
+                            <strong>Rapports détaillés :</strong> Analyses complètes de votre exploitation
+                        </li>
+                        <li class="mb-3">
+                            <i class="fas fa-check-circle text-success me-2"></i>
+                            <strong>Sécurité des données :</strong> Protection de vos informations
+                        </li>
+                        <li class="mb-3">
+                            <i class="fas fa-check-circle text-success me-2"></i>
+                            <strong>Support multilingue :</strong> Interface en français
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .bg-gradient-primary {
+        background: linear-gradient(135deg, #414d7d 0%, #414d7d 100%);
+    }
+    
+    .card {
+        transition: transform 0.2s ease-in-out;
+    }
+    
+    .card:hover {
+        transform: translateY(-2px);
+    }
+    
+    .btn {
+        transition: all 0.3s ease;
+    }
+    
+    .btn:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    
+    .display-4 {
+        font-weight: 300;
+    }
+</style>
+{% endblock %} 

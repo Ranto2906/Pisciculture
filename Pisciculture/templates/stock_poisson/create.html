@@ -1,0 +1,359 @@
+{% extends 'base_modern.html' %}
+{% load static %}
+
+{% block title %}Créer un Stock de Poissons{% endblock %}
+
+{% block extra_css %}
+<style>
+    .form-container {
+        background: white;
+        border-radius: 15px;
+        padding: 30px;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        margin-top: 20px;
+    }
+    
+    .bassin-card {
+        background: #f8f9fa;
+        border-radius: 10px;
+        padding: 15px;
+        margin-bottom: 15px;
+        border-left: 4px solid #28a745;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+    
+    .bassin-card:hover {
+        background: #e9ecef;
+        transform: translateY(-2px);
+    }
+    
+    .bassin-card.selected {
+        background: #d4edda;
+        border-left-color: #155724;
+    }
+    
+    .info-badge {
+        background: #007bff;
+        color: white;
+        padding: 4px 8px;
+        border-radius: 12px;
+        font-size: 0.8rem;
+    }
+    
+    .validation-section {
+        background: #fff3cd;
+        border: 1px solid #ffeaa7;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 20px;
+    }
+    
+    .progress-bar {
+        height: 8px;
+        border-radius: 4px;
+        background: #e9ecef;
+        overflow: hidden;
+    }
+    
+    .progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #28a745, #20c997);
+        transition: width 0.3s;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <!-- En-tête -->
+            <div class="text-center mb-4">
+                <h1 class="mb-2">
+                    <i class="fas fa-boxes mr-3"></i>
+                    Créer un Stock de Poissons
+                </h1>
+                <p class="text-muted">Transférer des poissons depuis un bassin vers le stock de vente</p>
+            </div>
+
+            <div class="form-container">
+                <form id="stockForm" method="POST">
+                    {% csrf_token %}
+                    
+                    <!-- Étape 1: Sélection du bassin -->
+                    <div id="step1">
+                        <h5 class="mb-4">
+                            <i class="fas fa-fish mr-2"></i>
+                            Étape 1: Sélection du Bassin Source
+                        </h5>
+                        
+                        <div class="mb-4">
+                            <label class="form-label">Bassin avec poissons disponibles</label>
+                            <div id="bassinsList">
+                                {% for bassin in bassins_disponibles %}
+                                <div class="bassin-card" data-bassin-id="{{ bassin.id }}" data-poids="{{ bassin.poids_disponible }}">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <h6 class="mb-1">Bassin {{ bassin.id_bassin.id }}</h6>
+                                            <p class="mb-1 text-muted">{{ bassin.id_lot_poisson.id_poisson.nom_commun }}</p>
+                                            <small class="text-muted">
+                                                Quantité actuelle: {{ bassin.id_lot_poisson.quantite_actuelle }} poissons
+                                            </small>
+                                        </div>
+                                        <div class="text-right">
+                                            <span class="info-badge">{{ bassin.poids_disponible|floatformat:2 }} kg</span>
+                                            <div class="mt-2">
+                                                <small class="text-muted">Disponible</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% empty %}
+                                <div class="text-center py-4">
+                                    <i class="fas fa-exclamation-triangle fa-2x text-warning mb-3"></i>
+                                    <h6 class="text-warning">Aucun bassin disponible</h6>
+                                    <p class="text-muted">Aucun bassin ne contient de poissons prêts pour le stockage.</p>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        
+                        <div class="text-right">
+                            <button type="button" class="btn btn-primary" id="btnNext1" onclick="nextStep()" disabled>
+                                Suivant <i class="fas fa-arrow-right ml-2"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Étape 2: Détails du stock -->
+                    <div id="step2" style="display: none;">
+                        <h5 class="mb-4">
+                            <i class="fas fa-cogs mr-2"></i>
+                            Étape 2: Détails du Stock
+                        </h5>
+                        
+                        <div id="bassinInfo" style="display: none;" class="validation-section">
+                            <h6><i class="fas fa-info-circle mr-2"></i>Informations du Bassin Sélectionné</h6>
+                            <div id="bassinDetails"></div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="poids_total" class="form-label">Poids Total à Stocker (kg)</label>
+                                    <input type="number" name="poids_total" id="poids_total" class="form-control" 
+                                           step="0.01" min="0" required>
+                                    <small class="text-muted">Poids en kilogrammes</small>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="date_stockage" class="form-label">Date de Stockage</label>
+                                    <input type="date" name="date_stockage" id="date_stockage" class="form-control" required>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="taux_mortalite" class="form-label">Taux de Mortalité Final (%)</label>
+                            <input type="number" name="taux_mortalite" id="taux_mortalite" class="form-control" 
+                                   step="0.01" min="0" max="100">
+                            <small class="text-muted">Laissez vide pour calcul automatique</small>
+                        </div>
+                        
+                        <div id="validationResult" class="mt-3"></div>
+                        
+                        <div class="text-right mt-4">
+                            <button type="button" class="btn btn-outline-secondary mr-2" onclick="prevStep()">
+                                <i class="fas fa-arrow-left mr-2"></i> Précédent
+                            </button>
+                            <button type="submit" class="btn btn-success">
+                                <i class="fas fa-save mr-2"></i> Créer le Stock
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let selectedBassin = null;
+let selectedBassinData = null;
+
+// Gestion des étapes
+function nextStep() {
+    console.log('nextStep() appelé');
+    console.log('selectedBassin:', selectedBassin);
+    console.log('selectedBassinData:', selectedBassinData);
+    
+    if (!selectedBassin) {
+        alert('Veuillez sélectionner un bassin avant de continuer');
+        return;
+    }
+    
+    document.getElementById('step1').style.display = 'none';
+    document.getElementById('step2').style.display = 'block';
+    updateBassinInfo();
+}
+
+function prevStep() {
+    console.log('prevStep() appelé');
+    document.getElementById('step2').style.display = 'none';
+    document.getElementById('step1').style.display = 'block';
+}
+
+// Sélection du bassin
+document.querySelectorAll('.bassin-card').forEach(card => {
+    card.addEventListener('click', function() {
+        console.log('Bassin cliqué:', this.dataset.bassinId);
+        
+        // Désélectionner tous les bassins
+        document.querySelectorAll('.bassin-card').forEach(c => c.classList.remove('selected'));
+        
+        // Sélectionner le bassin cliqué
+        this.classList.add('selected');
+        
+        selectedBassin = this.dataset.bassinId;
+        selectedBassinData = {
+            poids_disponible: parseFloat(this.dataset.poids),
+            nom_espece: this.querySelector('p').textContent,
+            quantite: this.querySelector('small').textContent.split(':')[1].trim()
+        };
+        
+        console.log('Bassin sélectionné:', selectedBassin);
+        console.log('Données bassin:', selectedBassinData);
+        
+        // Activer le bouton suivant
+        const btnNext = document.getElementById('btnNext1');
+        btnNext.disabled = false;
+        console.log('Bouton suivant activé');
+    });
+});
+
+// Mise à jour des informations du bassin
+function updateBassinInfo() {
+    if (selectedBassinData) {
+        document.getElementById('bassinInfo').style.display = 'block';
+        document.getElementById('bassinDetails').innerHTML = `
+            <div class="row">
+                <div class="col-md-6">
+                    <p><strong>Espèce:</strong> ${selectedBassinData.nom_espece}</p>
+                    <p><strong>Quantité:</strong> ${selectedBassinData.quantite}</p>
+                </div>
+                <div class="col-md-6">
+                    <p><strong>Poids Disponible:</strong> ${selectedBassinData.poids_disponible} kg</p>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 100%"></div>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        // Définir la valeur maximale pour le poids
+        document.getElementById('poids_total').max = selectedBassinData.poids_disponible;
+        document.getElementById('poids_total').placeholder = `Max: ${selectedBassinData.poids_disponible} kg`;
+    }
+}
+
+// Validation du poids
+document.getElementById('poids_total').addEventListener('input', function() {
+    const poids = parseFloat(this.value);
+    const maxPoids = selectedBassinData ? selectedBassinData.poids_disponible : 0;
+    
+    const validationDiv = document.getElementById('validationResult');
+    
+    if (poids > maxPoids) {
+        validationDiv.innerHTML = `
+            <div class="alert alert-danger">
+                <i class="fas fa-exclamation-triangle mr-2"></i>
+                Poids demandé (${poids}kg) supérieur au disponible (${maxPoids}kg)
+            </div>
+        `;
+        this.setCustomValidity('Poids trop élevé');
+    } else if (poids <= 0) {
+        validationDiv.innerHTML = `
+            <div class="alert alert-warning">
+                <i class="fas fa-info-circle mr-2"></i>
+                Le poids doit être supérieur à 0
+            </div>
+        `;
+        this.setCustomValidity('Poids invalide');
+    } else {
+        validationDiv.innerHTML = `
+            <div class="alert alert-success">
+                <i class="fas fa-check-circle mr-2"></i>
+                Poids valide (${poids}kg sur ${maxPoids}kg disponible)
+            </div>
+        `;
+        this.setCustomValidity('');
+    }
+});
+
+// Soumission du formulaire
+document.getElementById('stockForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    if (!selectedBassin) {
+        alert('Veuillez sélectionner un bassin');
+        return;
+    }
+    
+    const formData = new FormData(this);
+    formData.append('bassin_poisson', selectedBassin);
+    
+    fetch('{% url "stockpoisson_create" %}', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('Stock créé avec succès!');
+            window.location.href = '{% url "stockpoisson_list" %}';
+        } else {
+            alert('Erreur: ' + data.message);
+        }
+    })
+    .catch(error => {
+        console.error('Erreur:', error);
+        alert('Erreur lors de la création du stock');
+    });
+});
+
+// Initialisation
+document.addEventListener('DOMContentLoaded', function() {
+    console.log('Page chargée');
+    console.log('Nombre de bassins disponibles:', document.querySelectorAll('.bassin-card').length);
+    
+    // Vérifier si des bassins sont disponibles
+    const bassinsCards = document.querySelectorAll('.bassin-card');
+    if (bassinsCards.length === 0) {
+        console.warn('Aucun bassin disponible trouvé');
+        return;
+    }
+    
+    // Ajouter event listener au bouton suivant
+    const btnNext = document.getElementById('btnNext1');
+    if (btnNext) {
+        btnNext.addEventListener('click', function() {
+            console.log('Bouton suivant cliqué via event listener');
+            nextStep();
+        });
+    }
+    
+    // Définir la date d'aujourd'hui par défaut
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('date_stockage').value = today;
+    
+    console.log('Initialisation terminée');
+});
+</script>
+{% endblock %} 
